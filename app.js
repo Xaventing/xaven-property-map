@@ -26,14 +26,14 @@ fetch(styleUrl).then(response=>{if(!response.ok)throw new Error("Style request r
 }).catch(e=>{console.error("Map style initialization failed:",e);showError(e.message||"Could not fetch the map style.");});
 
 
-function openProjectPanel(p,safe){
+function openProjectPanel(p,safe,map){
  let panel=document.getElementById("project-panel");
  if(!panel){
   panel=document.createElement("section");panel.id="project-panel";panel.className="project-panel";panel.setAttribute("aria-label","Project details");panel.setAttribute("aria-hidden","true");
   panel.innerHTML="<div class='project-panel-head'><span class='panel-kicker'>XAVEN PROPERTY MAP</span><button type='button' class='panel-close' aria-label='Close project details'>×</button></div><div class='project-panel-content'></div>";
   document.body.appendChild(panel);
-  panel.querySelector(".panel-close").addEventListener("click",closeProjectPanel);
-  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeProjectPanel();});
+  panel.querySelector(".panel-close").addEventListener("click",()=>closeProjectPanel(map));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeProjectPanel(map);});
  }
  const content=panel.querySelector(".project-panel-content");
  const photos=Array.isArray(p.photos)?p.photos.filter(Boolean):[];
@@ -45,11 +45,16 @@ function openProjectPanel(p,safe){
  const factHtml=facts.length?"<div class='project-facts'>"+facts.map(x=>"<div><small>"+safe(x[0])+"</small><b>"+safe(x[1])+"</b></div>").join("")+"</div>":"";
  const tags=Array.isArray(p.tags)?p.tags:[];
  content.innerHTML=hero+"<div class='project-info'><div class='project-location'>"+safe(p.location||"Kuala Lumpur")+"</div><h2>"+safe(p.name||"Property")+"</h2><div class='project-price'>"+money+"</div><div class='project-price-caption'>Starting price</div>"+(tags.length?"<div class='project-tags'>"+tags.map(t=>"<span>"+safe(t)+"</span>").join("")+"</div>":"")+factHtml+(p.description?"<section class='project-section'><h3>About this project</h3><p>"+safe(p.description)+"</p></section>":"")+(p.usp?"<section class='project-section'><h3>Project highlights</h3><p>"+safe(p.usp)+"</p></section>":"")+(layouts.length?"<section class='project-section'><h3>Floor Plan Gallery</h3><div class='layout-gallery'>"+layouts.map((l,i)=>"<a href='"+safe(l.image)+"' target='_blank' rel='noopener'><img src='"+safe(l.image)+"' alt='Floor plan "+(i+1)+"' loading='lazy'><span>LAYOUT "+String(i+1).padStart(2,"0")+" ↗</span></a>").join("")+"</div></section>":"")+(p.brochure?"<a class='project-brochure' href='"+safe(p.brochure)+"' target='_blank' rel='noopener'>View project brochure <span>↗</span></a>":"")+"</div>";
+ const scroller=panel.querySelector(".project-panel-content");
+ scroller.addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
+ scroller.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
+ scroller.addEventListener("touchmove",e=>e.stopPropagation(),{passive:true});
  panel.classList.add("is-open");panel.setAttribute("aria-hidden","false");document.body.classList.add("project-panel-open");
+ if(map)map.scrollZoom.disable();
 }
-function closeProjectPanel(){
+function closeProjectPanel(map){
  const panel=document.getElementById("project-panel");if(!panel)return;
- panel.classList.remove("is-open");panel.setAttribute("aria-hidden","true");document.body.classList.remove("project-panel-open");
+ panel.classList.remove("is-open");panel.setAttribute("aria-hidden","true");document.body.classList.remove("project-panel-open");if(map)map.scrollZoom.enable();
 }
 
 async function loadPublishedProjects(map,maplibregl){
@@ -70,7 +75,7 @@ async function loadPublishedProjects(map,maplibregl){
       const photo=Array.isArray(p.photos)&&p.photos.length?p.photos[0]:"";
       const price=String(p.price||"").replace(/[^0-9.]/g,"");
       const marker=new maplibregl.Marker({color:"#c49a48"}).setLngLat([lng,lat]).addTo(map);
-      marker.getElement().addEventListener("click",()=>openProjectPanel(p,safe));
+      marker.getElement().addEventListener("click",()=>openProjectPanel(p,safe,map));
       count++;    });
     el("status").textContent=count?count+" published project pin"+(count===1?"":"s")+" loaded.":"No published projects with map coordinates yet.";
   }catch(e){console.error("Could not load published project pins from Firestore:",e);el("status").textContent="Project pins could not load. Check Firestore public read access.";}
