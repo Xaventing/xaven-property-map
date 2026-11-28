@@ -166,3 +166,5 @@ body.project-panel-open{overflow:hidden;overscroll-behavior:none}
 .transit-swatch.planned{height:0;border-top:3px dashed #b77be0;background:transparent}
 .transit-foot{padding:9px 1px 3px;color:#87919b;font-size:8px;line-height:1.4}
 @media(max-width:650px){.transit-control{top:60px;right:10px;width:185px}.transit-toggle{padding:9px 10px}.transit-list{max-height:52vh}.transit-row{font-size:9px;padding:6px 1px}}
+
+.transit-subhead{margin:10px 0 3px;padding:10px 1px 5px;border-top:1px solid #e7ebef;color:#7b8791;font-size:8px;font-weight:800;letter-spacing:.16em}.transit-swatch.station-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #87919b}.transit-list{max-height:min(68vh,590px)}
