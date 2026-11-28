@@ -74,8 +74,23 @@ async function loadPublishedProjects(map,maplibregl){
       if(p.latitude===null||p.latitude===undefined||p.latitude===""||p.longitude===null||p.longitude===undefined||p.longitude===""||!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)return;
       const photo=Array.isArray(p.photos)&&p.photos.length?p.photos[0]:"";
       const price=String(p.price||"").replace(/[^0-9.]/g,"");
-      const marker=new maplibregl.Marker({color:"#c49a48"}).setLngLat([lng,lat]).addTo(map);
-      marker.getElement().addEventListener("click",()=>openProjectPanel(p,safe,map));
+      const pin=document.createElement("button");
+      pin.type="button";
+      pin.className="project-map-pin";
+      pin.setAttribute("aria-label",(p.name||"Project")+(price?" · RM "+Number(price).toLocaleString("en-MY"):""));
+      const pinName=document.createElement("span");
+      pinName.className="project-map-pin-name";
+      pinName.textContent=p.name||"Project";
+      pin.appendChild(pinName);
+      if(price){
+        const pinPrice=document.createElement("span");
+        pinPrice.className="project-map-pin-price";
+        const amount=Number(price);
+        pinPrice.textContent="RM "+(amount>=1000000?(amount/1000000).toFixed(amount%1000000===0?0:2).replace(/\\.?0+$/,"")+"M":amount>=1000?Math.round(amount/1000)+"K":amount.toLocaleString("en-MY"));
+        pin.appendChild(pinPrice);
+      }
+      const marker=new maplibregl.Marker({element:pin,anchor:"bottom"}).setLngLat([lng,lat]).addTo(map);
+      pin.addEventListener("click",()=>openProjectPanel(p,safe,map));
       count++;    });
     el("status").textContent=count?count+" published project pin"+(count===1?"":"s")+" loaded.":"No published projects with map coordinates yet.";
   }catch(e){console.error("Could not load published project pins from Firestore:",e);el("status").textContent="Project pins could not load. Check Firestore public read access.";}
