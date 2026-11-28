@@ -25,6 +25,33 @@ fetch(styleUrl).then(response=>{if(!response.ok)throw new Error("Style request r
   el("search").addEventListener("keydown",e=>{if(e.key==="Enter")search();});el("search").addEventListener("input",()=>{el("clear").hidden=!el("search").value.trim();});el("clear").onclick=()=>{el("search").value="";el("clear").hidden=true;el("status").textContent="Try KLCC, Mont Kiara or Bangsar.";};
 }).catch(e=>{console.error("Map style initialization failed:",e);showError(e.message||"Could not fetch the map style.");});
 
+
+function openProjectPanel(p,safe){
+ let panel=document.getElementById("project-panel");
+ if(!panel){
+  panel=document.createElement("section");panel.id="project-panel";panel.className="project-panel";panel.setAttribute("aria-label","Project details");panel.setAttribute("aria-hidden","true");
+  panel.innerHTML="<div class='project-panel-head'><span class='panel-kicker'>XAVEN PROPERTY MAP</span><button type='button' class='panel-close' aria-label='Close project details'>×</button></div><div class='project-panel-content'></div>";
+  document.body.appendChild(panel);
+  panel.querySelector(".panel-close").addEventListener("click",closeProjectPanel);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeProjectPanel();});
+ }
+ const content=panel.querySelector(".project-panel-content");
+ const photos=Array.isArray(p.photos)?p.photos.filter(Boolean):[];
+ const layouts=Array.isArray(p.layouts)?p.layouts.filter(x=>x&&x.image):[];
+ const price=String(p.price||"").replace(/[^0-9.]/g,"");
+ const money=price?"RM "+Number(price).toLocaleString("en-MY"):"Price on request";
+ const hero=photos.length?"<div class='project-photo-strip'>"+photos.map((url,i)=>"<img src='"+safe(url)+"' alt='"+safe(p.name||"Project")+" photo "+(i+1)+"' loading='"+(i?"lazy":"eager")+"'>").join("")+"</div>":"<div class='project-photo-empty'>Project photos coming soon</div>";
+ const facts=[["Developer",p.developer],["Property type",p.type],["Built-up",p.size],["Bedrooms",p.bedrooms],["Completion",p.completion]].filter(x=>x[1]);
+ const factHtml=facts.length?"<div class='project-facts'>"+facts.map(x=>"<div><small>"+safe(x[0])+"</small><b>"+safe(x[1])+"</b></div>").join("")+"</div>":"";
+ const tags=Array.isArray(p.tags)?p.tags:[];
+ content.innerHTML=hero+"<div class='project-info'><div class='project-location'>"+safe(p.location||"Kuala Lumpur")+"</div><h2>"+safe(p.name||"Property")+"</h2><div class='project-price'>"+money+"</div><div class='project-price-caption'>Starting price</div>"+(tags.length?"<div class='project-tags'>"+tags.map(t=>"<span>"+safe(t)+"</span>").join("")+"</div>":"")+factHtml+(p.description?"<section class='project-section'><h3>About this project</h3><p>"+safe(p.description)+"</p></section>":"")+(p.usp?"<section class='project-section'><h3>Project highlights</h3><p>"+safe(p.usp)+"</p></section>":"")+(layouts.length?"<section class='project-section'><h3>Floor Plan Gallery</h3><div class='layout-gallery'>"+layouts.map((l,i)=>"<a href='"+safe(l.image)+"' target='_blank' rel='noopener'><img src='"+safe(l.image)+"' alt='Floor plan "+(i+1)+"' loading='lazy'><span>LAYOUT "+String(i+1).padStart(2,"0")+" ↗</span></a>").join("")+"</div></section>":"")+(p.brochure?"<a class='project-brochure' href='"+safe(p.brochure)+"' target='_blank' rel='noopener'>View project brochure <span>↗</span></a>":"")+"</div>";
+ panel.classList.add("is-open");panel.setAttribute("aria-hidden","false");document.body.classList.add("project-panel-open");
+}
+function closeProjectPanel(){
+ const panel=document.getElementById("project-panel");if(!panel)return;
+ panel.classList.remove("is-open");panel.setAttribute("aria-hidden","true");document.body.classList.remove("project-panel-open");
+}
+
 async function loadPublishedProjects(map,maplibregl){
   try{
     const [{initializeApp,getApps},{getFirestore,collection,query,where,getDocs}] = await Promise.all([
@@ -42,9 +69,9 @@ async function loadPublishedProjects(map,maplibregl){
       if(p.latitude===null||p.latitude===undefined||p.latitude===""||p.longitude===null||p.longitude===undefined||p.longitude===""||!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)return;
       const photo=Array.isArray(p.photos)&&p.photos.length?p.photos[0]:"";
       const price=String(p.price||"").replace(/[^0-9.]/g,"");
-      const html="<div style='min-width:190px;color:#191919'>"+(photo?"<img src='"+safe(photo)+"' style='width:100%;height:100px;object-fit:cover;border-radius:5px;margin-bottom:7px'>":"")+"<b>"+safe(p.name||"Property")+"</b><div style='font-size:11px;margin-top:5px'>"+safe(p.location||"")+"</div><div style='font-weight:700;margin-top:6px'>"+(price?"Starting RM "+Number(price).toLocaleString("en-MY"):"Price on request")+"</div>"+(p.developer?"<div style='font-size:11px;margin-top:4px'>"+safe(p.developer)+"</div>":"")+(Array.isArray(p.layouts)&&p.layouts.length?"<div style='margin-top:10px;border-top:1px solid #e5e0d7;padding-top:8px;font-weight:700;font-size:12px'>Floor Plan Gallery</div><div style='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px'>"+p.layouts.filter(l=>l&&l.image).map(l=>"<a href='"+safe(l.image)+"' target='_blank' rel='noopener'><img src='"+safe(l.image)+"' style='width:100%;height:105px;object-fit:contain;background:#f5f3ef;border-radius:4px'></a>").join("")+"</div>":"")+(p.brochure?"<a href='"+safe(p.brochure)+"' target='_blank' rel='noopener' style='display:inline-block;margin-top:8px;color:#8a642d'>View brochure ↗</a>":"")+"</div>";
-      new maplibregl.Marker({color:"#c49a48"}).setLngLat([lng,lat]).setPopup(new maplibregl.Popup({offset:24,maxWidth:"280px"}).setHTML(html)).addTo(map);count++;
-    });
+      const marker=new maplibregl.Marker({color:"#c49a48"}).setLngLat([lng,lat]).addTo(map);
+      marker.getElement().addEventListener("click",()=>openProjectPanel(p,safe));
+      count++;    });
     el("status").textContent=count?count+" published project pin"+(count===1?"":"s")+" loaded.":"No published projects with map coordinates yet.";
   }catch(e){console.error("Could not load published project pins from Firestore:",e);el("status").textContent="Project pins could not load. Check Firestore public read access.";}
 }
