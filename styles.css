@@ -102,10 +102,11 @@ aside{background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border:1px sol
 .project-section{border-top:1px solid rgba(255,255,255,.12);margin-top:24px;padding-top:20px}
 .project-section h3{font:700 13px Manrope,sans-serif;color:#e8d5ad;margin:0 0 10px}
 .project-section p{font-size:12px;line-height:1.75;color:#c2cbd1;margin:0;white-space:pre-line}
-.layout-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.layout-gallery a{display:block;background:#f2f0eb;border-radius:7px;overflow:hidden;text-decoration:none;color:#29333b}
-.layout-gallery img{width:100%;height:145px;display:block;object-fit:contain;background:#f5f3ef}
-.layout-gallery span{display:block;padding:8px 9px;font-size:8px;letter-spacing:.1em;font-weight:700}
+.layout-swipe-hint{font-size:10px!important;color:#9ba5ad!important;margin:-2px 0 12px!important}
+.layout-gallery{display:flex;gap:10px;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:0 1px 8px;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#66717a transparent}
+.layout-gallery a{flex:0 0 100%;width:100%;min-width:0;display:block;background:#f2f0eb;border-radius:7px;overflow:hidden;text-decoration:none;color:#29333b;scroll-snap-align:center;scroll-snap-stop:always}
+.layout-gallery img{width:100%;height:220px;display:block;object-fit:contain;background:#f5f3ef}
+.layout-gallery span{display:block;padding:9px 11px;font-size:9px;letter-spacing:.1em;font-weight:700}
 .project-brochure{display:flex;justify-content:space-between;align-items:center;margin-top:25px;padding:15px 16px;border:1px solid rgba(215,184,121,.5);border-radius:8px;color:#e4c98f;text-decoration:none;font-size:11px;font-weight:700}
 body.project-panel-open{overflow:hidden;overscroll-behavior:none}
 @media(max-width:700px){
