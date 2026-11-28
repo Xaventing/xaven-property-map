@@ -168,3 +168,13 @@ body.project-panel-open{overflow:hidden;overscroll-behavior:none}
 @media(max-width:650px){.transit-control{top:60px;right:10px;width:185px}.transit-toggle{padding:9px 10px}.transit-list{max-height:52vh}.transit-row{font-size:9px;padding:6px 1px}}
 
 .transit-subhead{margin:10px 0 3px;padding:10px 1px 5px;border-top:1px solid #e7ebef;color:#7b8791;font-size:8px;font-weight:800;letter-spacing:.16em}.transit-swatch.station-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #87919b}.transit-list{max-height:min(68vh,590px)}
+
+.project-transit-access{border-top:1px solid rgba(215,184,121,.42)}
+.transit-access-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:0}
+.transit-access-list li{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.09)}
+.transit-access-dot{width:11px;height:11px;flex:0 0 11px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.transit-access-name{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.transit-access-name b{font-size:12px;color:#f5f2ea}
+.transit-access-name small{font-size:9px;color:#9da8b0}
+.transit-access-list li>strong{font-size:12px;color:#dfc28a;white-space:nowrap}
+.transit-access-note{font-size:9px!important;line-height:1.5!important;color:#8e9aa3!important;margin-top:11px!important}
