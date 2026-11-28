@@ -117,24 +117,29 @@ async function renderProjectTransitAccess(project,safe,panel){
  const lat=Number(project.latitude),lng=Number(project.longitude);
  if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.innerHTML="<p>Project coordinates are missing. Add latitude and longitude in Admin to calculate walking times.</p>";return;}
  if(!window.__xavenStationReady){box.innerHTML="<p>Loading nearby station data…</p>";return;}
- if(!(window.__xavenStationPoints||[]).length){
-  box.innerHTML="<p>Loading nearby station data…</p>";
-  await window.__xavenStationReady;
- }
+ if(!(window.__xavenStationPoints||[]).length){box.innerHTML="<p>Loading nearby station data…</p>";await window.__xavenStationReady;}
  const stations=window.__xavenStationPoints||[];
- if(!stations.length){box.innerHTML="<p>Nearby station data is temporarily unavailable. Please try again shortly.</p>";return;}
+ if(!stations.length){box.innerHTML="<p>Nearby station data is unavailable. Please check the rail station data source.</p>";return;}
  const origin={lat,lng};
- const candidates=stations.map(s=>({...s,straightKm:haversineKm(origin,s)})).filter(s=>s.straightKm<=2.0).sort((a,b)=>a.straightKm-b.straightKm).slice(0,25);
+ const candidates=stations.map(s=>({...s,straightKm:haversineKm(origin,s)})).filter(s=>s.straightKm<=2.0).sort((a,b)=>a.straightKm-b.straightKm).slice(0,40);
  if(!candidates.length){box.innerHTML="<p>No mapped rail station found nearby.</p>";return;}
- box.innerHTML="<p>Calculating actual pedestrian routes…</p>";
+ box.innerHTML="<p>Checking walking access…</p>";
+ let results=[],method="estimated";
  try{
-  const response=await fetch("https://valhalla1.openstreetmap.de/sources_to_targets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sources:[{lat,lng}],targets:candidates.map(s=>({lat:s.lat,lon:s.lng})),costing:"pedestrian",units:"kilometers"})});
-  if(!response.ok)throw new Error("Walking route service returned "+response.status);
-  const data=await response.json(),rows=data.sources_to_targets?.[0]||[];
-  const results=candidates.map((s,i)=>{const route=rows[i];if(!route||route.time==null||route.distance==null)return null;return {...s,minutes:Math.max(1,Math.round(route.time/60)),distance:route.distance};}).filter(x=>x&&x.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
-  if(!results.length){box.innerHTML="<p>No rail station is within a 15-minute walking route.</p>";return;}
-  box.innerHTML="<ul class='transit-access-list'>"+results.map(s=>"<li><span class='transit-access-dot' style='background:"+safe(s.color)+"'></span><span class='transit-access-name'><b>"+safe(s.name)+"</b><small>"+safe(s.line)+" · "+s.distance.toFixed(2)+" km walk</small></span><strong>"+s.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>Walking estimates via OpenStreetMap pedestrian routing. Actual time may vary by entrance, crossings and walking pace.</p>";
- }catch(error){console.warn("Walking access calculation failed:",error);box.innerHTML="<p>Walking route calculation is temporarily unavailable. Please try again later.</p>";}
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
+  const response=await fetch("https://valhalla1.openstreetmap.de/sources_to_targets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sources:[{lat,lng}],targets:candidates.map(s=>({lat:s.lat,lon:s.lng})),costing:"pedestrian",units:"kilometers"}),signal:controller.signal});
+  clearTimeout(timeout);
+  if(!response.ok)throw new Error("Walking route service HTTP "+response.status);
+  const data=await response.json();
+  if(data.error||!Array.isArray(data.sources_to_targets?.[0]))throw new Error(data.error||"No pedestrian route matrix returned");
+  results=candidates.map((s,i)=>{const route=data.sources_to_targets[0][i];if(!route||route.time==null||route.distance==null)return null;return {...s,minutes:Math.max(1,Math.round(route.time/60)),distance:route.distance};}).filter(x=>x&&x.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
+  method="route";
+ }catch(error){
+  console.warn("Pedestrian routing unavailable; using clearly labelled estimate:",error);
+  results=candidates.map(s=>{const distance=s.straightKm*1.3;return {...s,distance,minutes:Math.max(1,Math.round(distance/4.5*60))};}).filter(s=>s.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
+ }
+ if(!results.length){box.innerHTML="<p>No rail station is within an estimated 15-minute walk.</p>";return;}
+ box.innerHTML="<ul class='transit-access-list'>"+results.map(s=>"<li><span class='transit-access-dot' style='background:"+safe(s.color)+"'></span><span class='transit-access-name'><b>"+safe(s.name)+"</b><small>"+safe(s.line)+" · "+s.distance.toFixed(2)+" km walk</small></span><strong>"+s.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>"+(method==="route"?"Walking time from OpenStreetMap pedestrian routing. Actual time may vary by entrance, crossings and walking pace.":"Estimated walking time based on straight-line distance with a 1.3× road-winding factor and 4.5 km/h walking speed. This is an estimate, not a verified pedestrian route.")+"</p>";
 }
 async function loadTransitNetwork(map){
  window.__xavenStationPoints=[];
