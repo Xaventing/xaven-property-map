@@ -140,6 +140,24 @@ async function loadTransitNetwork(map){
  window.__xavenStationPoints=[];
  window.__xavenStationReady=new Promise(resolve=>{window.__xavenResolveStations=resolve;});
  const base="https://services5.arcgis.com/2ZRAaoTSJbQ20ceg/arcgis/rest/services/SELANGOR_RAILWAY_MAP/FeatureServer/";
+ const queryLayer=async id=>{
+  const url=base+id+"/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=json";
+  const response=await fetch(url,{cache:"no-store"});
+  if(!response.ok)throw new Error("ArcGIS layer "+id+" HTTP "+response.status);
+  const data=await response.json();
+  if(data.error)throw new Error("ArcGIS layer "+id+": "+(data.error.message||"query error"));
+  const features=(data.features||[]).map(feature=>{
+   const g=feature.geometry||{},attrs=feature.attributes||{};
+   let geometry=null;
+   if(Array.isArray(g.x)&&Array.isArray(g.y))geometry={type:"MultiPoint",coordinates:g.x.map((x,i)=>[x,g.y[i]])};
+   else if(Number.isFinite(g.x)&&Number.isFinite(g.y))geometry={type:"Point",coordinates:[g.x,g.y]};
+   else if(Array.isArray(g.points))geometry={type:"MultiPoint",coordinates:g.points};
+   else if(Array.isArray(g.paths))geometry={type:g.paths.length===1?"LineString":"MultiLineString",coordinates:g.paths.length===1?g.paths[0]:g.paths};
+   else if(Array.isArray(g.rings))geometry={type:"Polygon",coordinates:g.rings};
+   return {type:"Feature",geometry,properties:attrs};
+  }).filter(f=>f.geometry);
+  return {type:"FeatureCollection",features};
+ };
  const lines=[
   {id:9,name:"KTM Komuter",color:"#174A8B"},{id:10,name:"LRT Ampang",color:"#F58220"},
   {id:11,name:"LRT Sri Petaling",color:"#7A263A"},{id:12,name:"LRT Kelana Jaya",color:"#E31B5D"},
@@ -162,8 +180,7 @@ async function loadTransitNetwork(map){
  const labelLayer=(map.getStyle().layers||[]).find(x=>x.type==="symbol"&&x.layout?.["text-field"]);
  let loadedLines=0,loadedStations=0;
  for(const line of lines){try{
-  const response=await fetch(base+line.id+"/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson");
-  if(!response.ok)throw new Error("HTTP "+response.status);const data=await response.json();
+  const data=await queryLayer(line.id);
   if(!data.features?.length)throw new Error("No route features returned");
   const sourceId="xaven-transit-"+line.id;map.addSource(sourceId,{type:"geojson",data});
   map.addLayer({id:sourceId+"-line",type:"line",source:sourceId,paint:{"line-color":line.color,"line-width":["interpolate",["linear"],["zoom"],8,2.2,12,3.6,16,5.2],"line-opacity":line.planned?.9:.96,...(line.planned?{"line-dasharray":[2,1.5]}:{})}},labelLayer?.id);
@@ -175,10 +192,9 @@ async function loadTransitNetwork(map){
  }catch(error){console.warn("Transit line unavailable:",line.name,error);}}
  const divider=document.createElement("div");divider.className="transit-subhead";divider.textContent="STATIONS";list.appendChild(divider);
  for(const station of stations){try{
-  const response=await fetch(base+station.id+"/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson");
-  if(!response.ok)throw new Error("HTTP "+response.status);const data=await response.json();
+  const data=await queryLayer(station.id);
   if(!data.features?.length)throw new Error("No station features returned");
-  for(const feature of data.features){const coords=feature.geometry?.coordinates;if(feature.geometry?.type==="Point"&&Array.isArray(coords)&&coords.length>=2){window.__xavenStationPoints.push({lat:Number(coords[1]),lng:Number(coords[0]),name:stationDisplayName(feature),line:station.name,color:station.color});}}
+  for(const feature of data.features){const geometry=feature.geometry;const points=geometry?.type==="Point"?[geometry.coordinates]:geometry?.type==="MultiPoint"?geometry.coordinates:[];for(const coords of points){if(Array.isArray(coords)&&coords.length>=2){window.__xavenStationPoints.push({lat:Number(coords[1]),lng:Number(coords[0]),name:stationDisplayName(feature),line:station.name,color:station.color});}}}
   const sourceId="xaven-stations-"+station.id;map.addSource(sourceId,{type:"geojson",data});
   const circleId=sourceId+"-dots",textId=sourceId+"-labels";
   map.addLayer({id:circleId,type:"circle",source:sourceId,minzoom:9.5,paint:{"circle-radius":["interpolate",["linear"],["zoom"],9.5,3,12,4.5,15,6],"circle-color":station.color,"circle-stroke-color":"#ffffff","circle-stroke-width":2,"circle-opacity":1,"circle-stroke-opacity":1}},labelLayer?.id);
