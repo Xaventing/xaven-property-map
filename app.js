@@ -75,6 +75,8 @@ async function loadPublishedProjects(map,maplibregl){
       const photo=Array.isArray(p.photos)&&p.photos.length?p.photos[0]:"";
       const price=String(p.price||"").replace(/[^0-9.]/g,"");
       // Keep the geographic anchor on the red pin tip; the one-line name is only a visual label.
+      // A 1x1 marker element makes its bottom-centre the exact geographic anchor.
+      // The visible SVG tip is aligned to that anchor; the name label is purely decorative.
       const pin=document.createElement("button");
       pin.type="button";
       pin.className="project-map-pin";
@@ -83,11 +85,13 @@ async function loadPublishedProjects(map,maplibregl){
       const pinLabel=document.createElement("span");
       pinLabel.className="project-map-pin-label";
       pinLabel.textContent=p.name||"Project";
-      const pinIcon=document.createElement("span");
-      pinIcon.className="project-map-pin-icon";
+      const pinIcon=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      pinIcon.setAttribute("class","project-map-pin-icon");
+      pinIcon.setAttribute("viewBox","0 0 24 36");
       pinIcon.setAttribute("aria-hidden","true");
+      pinIcon.innerHTML="<path d='M12 0C5.37 0 0 5.37 0 12c0 8.2 12 24 12 24s12-15.8 12-24C24 5.37 18.63 0 12 0Z' fill='#e53935' stroke='#fff' stroke-width='2'/><circle cx='12' cy='12' r='4.2' fill='#fff'/>";
       pin.append(pinLabel,pinIcon);
-      new maplibregl.Marker({element:pin,anchor:"bottom"}).setLngLat([lng,lat]).addTo(map);
+      new maplibregl.Marker({element:pin,anchor:"bottom",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat([lng,lat]).addTo(map);
       pin.addEventListener("click",()=>{
         closeProjectPanel(map);
         const targetZoom=Math.max(map.getZoom(),16.2);
