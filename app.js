@@ -14,7 +14,7 @@ fetch(styleUrl).then(response=>{if(!response.ok)throw new Error("Style request r
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-right");
   map.addControl(new maplibregl.ScaleControl({maxWidth:100,unit:"metric"}),"bottom-left");
   let firstMapLoad=false;
-  map.on("load",()=>{firstMapLoad=true;hideError();try{const source=map.getStyle().sources?.openmaptiles;if(source&&!map.getLayer("xaven-3d-buildings")){const label=(map.getStyle().layers||[]).find(x=>x.type==="symbol"&&x.layout?.["text-field"]);map.addLayer({id:"xaven-3d-buildings",source:"openmaptiles","source-layer":"building",type:"fill-extrusion",minzoom:13.5,paint:{"fill-extrusion-color":["interpolate",["linear"],["coalesce",["get","render_height"],8],0,"#dce3e9",80,"#b9c8d5",180,"#9fb3c4"],"fill-extrusion-height":["interpolate",["linear"],["zoom"],13.5,0,14.5,["coalesce",["get","render_height"],8]],"fill-extrusion-base":["coalesce",["get","render_min_height"],0],"fill-extrusion-opacity":.88}},label?.id);}}catch(e){console.warn("3D building layer skipped:",e);}new maplibregl.Marker({color:"#246bfe"}).setLngLat(center).setPopup(new maplibregl.Popup({offset:22}).setHTML("<b>Kuala Lumpur</b><br><small>Property listings will be added in Phase 2</small>")).addTo(map); loadPublishedProjects(map,maplibregl);});
+  map.on("load",()=>{firstMapLoad=true;hideError();try{const source=map.getStyle().sources?.openmaptiles;if(source&&!map.getLayer("xaven-3d-buildings")){const label=(map.getStyle().layers||[]).find(x=>x.type==="symbol"&&x.layout?.["text-field"]);map.addLayer({id:"xaven-3d-buildings",source:"openmaptiles","source-layer":"building",type:"fill-extrusion",minzoom:13.5,paint:{"fill-extrusion-color":["interpolate",["linear"],["coalesce",["get","render_height"],8],0,"#dce3e9",80,"#b9c8d5",180,"#9fb3c4"],"fill-extrusion-height":["interpolate",["linear"],["zoom"],13.5,0,14.5,["coalesce",["get","render_height"],8]],"fill-extrusion-base":["coalesce",["get","render_min_height"],0],"fill-extrusion-opacity":.88}},label?.id);}}catch(e){console.warn("3D building layer skipped:",e);}new maplibregl.Marker({color:"#246bfe"}).setLngLat(center).setPopup(new maplibregl.Popup({offset:22}).setHTML("<b>Kuala Lumpur</b><br><small>Property listings will be added in Phase 2</small>")).addTo(map); loadTransitNetwork(map); loadPublishedProjects(map,maplibregl);});
   map.on("error",event=>{const message=event?.error?.message||"A map resource failed to load.";console.error("MapLibre resource error:",event.error||event);if(!firstMapLoad)showError(message);});
   const areas={"klcc":[[101.7117,3.1579],15.3],"mont kiara":[[101.6505,3.1655],14.8],"bangsar":[[101.668,3.129],14.8],"bukit bintang":[[101.71,3.1466],15.2],"cheras":[[101.741,3.106],14.2],"setapak":[[101.711,3.202],14.2],"wangsa maju":[[101.735,3.205],14.4],"sentul":[[101.695,3.176],14.4],"kuala lumpur city centre":[center,13.8]};
   function view(v){map.easeTo({pitch:v==="3d"?58:0,bearing:v==="3d"?-12:0,duration:800});document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===v));}
@@ -94,5 +94,52 @@ async function loadPublishedProjects(map,maplibregl){
       count++;    });
     el("status").textContent=count?count+" published project pin"+(count===1?"":"s")+" loaded.":"No published projects with map coordinates yet.";
   }catch(e){console.error("Could not load published project pins from Firestore:",e);el("status").textContent="Project pins could not load. Check Firestore public read access.";}
+}
+
+async function loadTransitNetwork(map){
+ const base="https://services5.arcgis.com/2ZRAaoTSJbQ20ceg/arcgis/rest/services/SELANGOR_RAILWAY_MAP/FeatureServer/";
+ const lines=[
+  {id:9,name:"KTM Komuter",color:"#2456a6"},
+  {id:10,name:"LRT Ampang",color:"#e87524"},
+  {id:11,name:"LRT Sri Petaling",color:"#8e3157"},
+  {id:12,name:"LRT Kelana Jaya",color:"#d83c82"},
+  {id:13,name:"ERL Airport",color:"#0d8f9c"},
+  {id:14,name:"KL Monorail",color:"#15965b"},
+  {id:15,name:"MRT Kajang",color:"#167447"},
+  {id:16,name:"LRT Shah Alam",color:"#4aa6d8"},
+  {id:17,name:"MRT Putrajaya",color:"#d2a51f"},
+  {id:18,name:"MRT3 · Proposed",color:"#b77be0",planned:true}
+ ];
+ const control=document.createElement("section");
+ control.className="transit-control";
+ control.innerHTML="<button type='button' class='transit-toggle' aria-expanded='false'><span class='transit-toggle-dot'></span> RAIL NETWORK <span class='transit-chevron'>⌄</span></button><div class='transit-list' hidden></div>";
+ document.querySelector(".map-panel").appendChild(control);
+ const list=control.querySelector(".transit-list"),toggle=control.querySelector(".transit-toggle");
+ toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));list.hidden=!open;});
+ let loaded=0;
+ for(const line of lines){
+  try{
+   const url=base+line.id+"/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson";
+   const response=await fetch(url);
+   if(!response.ok)throw new Error("HTTP "+response.status);
+   const data=await response.json();
+   if(!data.features||!data.features.length)throw new Error("No route features returned");
+   const sourceId="xaven-transit-"+line.id;
+   map.addSource(sourceId,{type:"geojson",data});
+   const labelLayer=(map.getStyle().layers||[]).find(x=>x.type==="symbol"&&x.layout?.["text-field"]);
+   map.addLayer({id:sourceId+"-line",type:"line",source:sourceId,paint:{
+    "line-color":line.color,"line-width":["interpolate",["linear"],["zoom"],8,1.7,12,3,16,4.5],
+    "line-opacity":line.planned?.92:.86,...(line.planned?{"line-dasharray":[2,1.5]}:{})
+   }},labelLayer?.id);
+   const row=document.createElement("label");row.className="transit-row";
+   const swatch=document.createElement("span");swatch.className="transit-swatch";swatch.style.background=line.color;if(line.planned)swatch.classList.add("planned");
+   const name=document.createElement("span");name.textContent=line.name;
+   const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=true;
+   checkbox.addEventListener("change",()=>map.setLayoutProperty(sourceId+"-line","visibility",checkbox.checked?"visible":"none"));
+   row.append(swatch,name,checkbox);list.appendChild(row);loaded++;
+  }catch(error){console.warn("Transit layer unavailable:",line.name,error);}
+ }
+ const foot=document.createElement("div");foot.className="transit-foot";foot.textContent=loaded+" rail lines · MRT3 shown as proposed alignment";list.appendChild(foot);
+ if(!loaded)toggle.textContent="RAIL NETWORK UNAVAILABLE";
 }
 })();
