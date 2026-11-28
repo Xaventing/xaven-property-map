@@ -99,16 +99,16 @@ async function loadPublishedProjects(map,maplibregl){
 async function loadTransitNetwork(map){
  const base="https://services5.arcgis.com/2ZRAaoTSJbQ20ceg/arcgis/rest/services/SELANGOR_RAILWAY_MAP/FeatureServer/";
  const lines=[
-  {id:9,name:"KTM Komuter",color:"#2456a6"},
-  {id:10,name:"LRT Ampang",color:"#e87524"},
-  {id:11,name:"LRT Sri Petaling",color:"#8e3157"},
-  {id:12,name:"LRT Kelana Jaya",color:"#d83c82"},
-  {id:13,name:"ERL Airport",color:"#0d8f9c"},
-  {id:14,name:"KL Monorail",color:"#15965b"},
-  {id:15,name:"MRT Kajang",color:"#167447"},
-  {id:16,name:"LRT Shah Alam",color:"#4aa6d8"},
-  {id:17,name:"MRT Putrajaya",color:"#d2a51f"},
-  {id:18,name:"MRT3 · Proposed",color:"#b77be0",planned:true}
+  {id:9,name:"KTM Komuter",color:"#174A8B"}, // Official KTM blue family
+  {id:10,name:"LRT Ampang",color:"#F58220"}, // Official orange
+  {id:11,name:"LRT Sri Petaling",color:"#7A263A"}, // Official maroon
+  {id:12,name:"LRT Kelana Jaya",color:"#E31B5D"}, // Official ruby/pink
+  {id:13,name:"ERL Airport",color:"#6B3FA0"}, // KLIA Ekspres / Transit purple family
+  {id:14,name:"KL Monorail",color:"#8CC63E"}, // Official light green
+  {id:15,name:"MRT Kajang",color:"#00843D"}, // Official green
+  {id:16,name:"LRT Shah Alam",color:"#39A9DB"}, // Official sky blue
+  {id:17,name:"MRT Putrajaya",color:"#F2C500"}, // Official yellow
+  {id:18,name:"MRT3 · Proposed",color:"#777777",planned:true} // Proposed route, neutral dashed
  ];
  const control=document.createElement("section");
  control.className="transit-control";
