@@ -44,11 +44,12 @@ function openProjectPanel(p,safe,map){
  const facts=[["Developer",p.developer],["Property type",p.type],["Built-up",p.size],["Bedrooms",p.bedrooms],["Completion",p.completion]].filter(x=>x[1]);
  const factHtml=facts.length?"<div class='project-facts'>"+facts.map(x=>"<div><small>"+safe(x[0])+"</small><b>"+safe(x[1])+"</b></div>").join("")+"</div>":"";
  const tags=Array.isArray(p.tags)?p.tags:[];
- content.innerHTML=hero+"<div class='project-info'><div class='project-location'>"+safe(p.location||"Kuala Lumpur")+"</div><h2>"+safe(p.name||"Property")+"</h2><div class='project-price'>"+money+"</div><div class='project-price-caption'>Starting price</div>"+(tags.length?"<div class='project-tags'>"+tags.map(t=>"<span>"+safe(t)+"</span>").join("")+"</div>":"")+factHtml+(p.description?"<section class='project-section'><h3>About this project</h3><p>"+safe(p.description)+"</p></section>":"")+(p.usp?"<section class='project-section'><h3>Project highlights</h3><p>"+safe(p.usp)+"</p></section>":"")+(layouts.length?"<section class='project-section'><h3>Floor Plan Gallery</h3><p class='layout-swipe-hint'>Swipe left or right to explore layouts</p><div class='layout-gallery'>"+layouts.map((l,i)=>"<a href='"+safe(l.image)+"' target='_blank' rel='noopener'><img src='"+safe(l.image)+"' alt='Floor plan "+(i+1)+"' loading='lazy'><span>LAYOUT "+String(i+1).padStart(2,"0")+" ↗</span></a>").join("")+"</div></section>":"")+(p.brochure?"<a class='project-brochure' href='"+safe(p.brochure)+"' target='_blank' rel='noopener'>View project brochure <span>↗</span></a>":"")+"</div>";
+ content.innerHTML=hero+"<div class='project-info'><div class='project-location'>"+safe(p.location||"Kuala Lumpur")+"</div><h2>"+safe(p.name||"Property")+"</h2><div class='project-price'>"+money+"</div><div class='project-price-caption'>Starting price</div>"+(tags.length?"<div class='project-tags'>"+tags.map(t=>"<span>"+safe(t)+"</span>").join("")+"</div>":"")+factHtml+(p.description?"<section class='project-section'><h3>About this project</h3><p>"+safe(p.description)+"</p></section>":"")+(p.usp?"<section class='project-section'><h3>Project highlights</h3><p>"+safe(p.usp)+"</p></section>":"")+(layouts.length?"<section class='project-section'><h3>Floor Plan Gallery</h3><p class='layout-swipe-hint'>Swipe left or right to explore layouts</p><div class='layout-gallery'>"+layouts.map((l,i)=>"<a href='"+safe(l.image)+"' target='_blank' rel='noopener'><img src='"+safe(l.image)+"' alt='Floor plan "+(i+1)+"' loading='lazy'><span>LAYOUT "+String(i+1).padStart(2,"0")+" ↗</span></a>").join("")+"</div></section>":"")+(p.brochure?"<a class='project-brochure' href='"+safe(p.brochure)+"' target='_blank' rel='noopener'>View project brochure <span>↗</span></a>":"")+"<section class='project-section project-transit-access'><h3>Public Transport · 15-Min Walk</h3><div class='transit-access-results'><p>Checking nearby stations and walking routes…</p></div></section></div>";
  const scroller=panel.querySelector(".project-panel-content");
  scroller.addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
  scroller.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
  scroller.addEventListener("touchmove",e=>e.stopPropagation(),{passive:true});
+ renderProjectTransitAccess(p,safe,panel);
  panel.classList.add("is-open");panel.setAttribute("aria-hidden","false");document.body.classList.add("project-panel-open");
  if(map)map.scrollZoom.disable();
 }
@@ -103,6 +104,33 @@ async function loadPublishedProjects(map,maplibregl){
   }catch(e){console.error("Could not load published project pins from Firestore:",e);el("status").textContent="Project pins could not load. Check Firestore public read access.";}
 }
 
+
+function haversineKm(a,b){const R=6371,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lng-a.lng),q=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(q));}
+function stationDisplayName(feature){
+ const p=feature.properties||{},keys=["STATION_NAME","Station_Name","station_name","STATION","Station","station","NAME","Name","name","NAMA_STESEN","NAMA","Nama"];
+ for(const k of keys)if(p[k]&&String(p[k]).trim())return String(p[k]).trim();
+ const entry=Object.entries(p).find(([k,v])=>/(station|stesen|nama|name)/i.test(k)&&typeof v==="string"&&v.trim());
+ return entry?entry[1].trim():"Rail Station";
+}
+async function renderProjectTransitAccess(project,safe,panel){
+ const box=panel.querySelector(".transit-access-results");if(!box)return;
+ const lat=Number(project.latitude),lng=Number(project.longitude);
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.innerHTML="<p>Project coordinates are missing. Add latitude and longitude in Admin to calculate walking times.</p>";return;}
+ const stations=window.__xavenStationPoints||[];
+ if(!stations.length){box.innerHTML="<p>Station data is still loading. Please reopen this project in a moment.</p>";return;}
+ const origin={lat,lng};
+ const candidates=stations.map(s=>({...s,straightKm:haversineKm(origin,s)})).filter(s=>s.straightKm<=2.0).sort((a,b)=>a.straightKm-b.straightKm).slice(0,25);
+ if(!candidates.length){box.innerHTML="<p>No mapped rail station found nearby.</p>";return;}
+ box.innerHTML="<p>Calculating actual pedestrian routes…</p>";
+ try{
+  const response=await fetch("https://valhalla1.openstreetmap.de/sources_to_targets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sources:[{lat,lng}],targets:candidates.map(s=>({lat:s.lat,lon:s.lng})),costing:"pedestrian",units:"kilometers"})});
+  if(!response.ok)throw new Error("Walking route service returned "+response.status);
+  const data=await response.json(),rows=data.sources_to_targets?.[0]||[];
+  const results=candidates.map((s,i)=>{const route=rows[i];if(!route||route.time==null||route.distance==null)return null;return {...s,minutes:Math.max(1,Math.round(route.time/60)),distance:route.distance};}).filter(x=>x&&x.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
+  if(!results.length){box.innerHTML="<p>No rail station is within a 15-minute walking route.</p>";return;}
+  box.innerHTML="<ul class='transit-access-list'>"+results.map(s=>"<li><span class='transit-access-dot' style='background:"+safe(s.color)+"'></span><span class='transit-access-name'><b>"+safe(s.name)+"</b><small>"+safe(s.line)+" · "+s.distance.toFixed(2)+" km walk</small></span><strong>"+s.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>Walking estimates via OpenStreetMap pedestrian routing. Actual time may vary by entrance, crossings and walking pace.</p>";
+ }catch(error){console.warn("Walking access calculation failed:",error);box.innerHTML="<p>Walking route calculation is temporarily unavailable. Please try again later.</p>";}
+}
 async function loadTransitNetwork(map){
  const base="https://services5.arcgis.com/2ZRAaoTSJbQ20ceg/arcgis/rest/services/SELANGOR_RAILWAY_MAP/FeatureServer/";
  const lines=[
@@ -125,6 +153,7 @@ async function loadTransitNetwork(map){
  const list=control.querySelector(".transit-list"),toggle=control.querySelector(".transit-toggle");
  toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));list.hidden=!open;});
  const labelLayer=(map.getStyle().layers||[]).find(x=>x.type==="symbol"&&x.layout?.["text-field"]);
+ window.__xavenStationPoints=[];
  let loadedLines=0,loadedStations=0;
  for(const line of lines){try{
   const response=await fetch(base+line.id+"/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson");
@@ -143,6 +172,7 @@ async function loadTransitNetwork(map){
   const response=await fetch(base+station.id+"/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson");
   if(!response.ok)throw new Error("HTTP "+response.status);const data=await response.json();
   if(!data.features?.length)throw new Error("No station features returned");
+  for(const feature of data.features){const coords=feature.geometry?.coordinates;if(feature.geometry?.type==="Point"&&Array.isArray(coords)&&coords.length>=2){window.__xavenStationPoints.push({lat:Number(coords[1]),lng:Number(coords[0]),name:stationDisplayName(feature),line:station.name,color:station.color});}}
   const sourceId="xaven-stations-"+station.id;map.addSource(sourceId,{type:"geojson",data});
   const circleId=sourceId+"-dots",textId=sourceId+"-labels";
   map.addLayer({id:circleId,type:"circle",source:sourceId,minzoom:9.5,paint:{"circle-radius":["interpolate",["linear"],["zoom"],9.5,3,12,4.5,15,6],"circle-color":station.color,"circle-stroke-color":"#ffffff","circle-stroke-width":2,"circle-opacity":1,"circle-stroke-opacity":1}},labelLayer?.id);
