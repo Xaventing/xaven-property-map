@@ -119,3 +119,24 @@ body.project-panel-open{overflow:hidden;overscroll-behavior:none}
  .project-panel-head{flex:0 0 54px;height:54px;min-height:54px}
  .project-panel-content{flex:1 1 0%;height:0;min-height:0;overflow-y:scroll;touch-action:pan-y}
 }
+
+/* Mobile: match the inset floating-window proportions in the user's reference */
+@media (max-width:700px){
+  .project-panel{
+    position:fixed!important;
+    top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
+    width:80vw!important;max-width:560px!important;min-width:0!important;
+    height:74dvh!important;max-height:820px!important;min-height:0!important;
+    padding-bottom:0!important;border-radius:16px!important;
+    transform:translate(-50%,110%)!important;
+    box-shadow:0 12px 50px rgba(0,0,0,.38)!important;
+  }
+  .project-panel.is-open{transform:translate(-50%,-50%)!important}
+  .project-panel-head{flex:0 0 54px!important;height:54px!important;min-height:54px!important}
+  .project-panel-content{
+    flex:1 1 0%!important;height:0!important;min-height:0!important;
+    overflow-y:scroll!important;overflow-x:hidden!important;
+    -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+    touch-action:pan-y!important;
+  }
+}
