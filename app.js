@@ -116,8 +116,13 @@ async function renderProjectTransitAccess(project,safe,panel){
  const box=panel.querySelector(".transit-access-results");if(!box)return;
  const lat=Number(project.latitude),lng=Number(project.longitude);
  if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.innerHTML="<p>Project coordinates are missing. Add latitude and longitude in Admin to calculate walking times.</p>";return;}
+ if(!window.__xavenStationReady){box.innerHTML="<p>Loading nearby station data…</p>";return;}
+ if(!(window.__xavenStationPoints||[]).length){
+  box.innerHTML="<p>Loading nearby station data…</p>";
+  await window.__xavenStationReady;
+ }
  const stations=window.__xavenStationPoints||[];
- if(!stations.length){box.innerHTML="<p>Station data is still loading. Please reopen this project in a moment.</p>";return;}
+ if(!stations.length){box.innerHTML="<p>Nearby station data is temporarily unavailable. Please try again shortly.</p>";return;}
  const origin={lat,lng};
  const candidates=stations.map(s=>({...s,straightKm:haversineKm(origin,s)})).filter(s=>s.straightKm<=2.0).sort((a,b)=>a.straightKm-b.straightKm).slice(0,25);
  if(!candidates.length){box.innerHTML="<p>No mapped rail station found nearby.</p>";return;}
@@ -132,6 +137,8 @@ async function renderProjectTransitAccess(project,safe,panel){
  }catch(error){console.warn("Walking access calculation failed:",error);box.innerHTML="<p>Walking route calculation is temporarily unavailable. Please try again later.</p>";}
 }
 async function loadTransitNetwork(map){
+ window.__xavenStationPoints=[];
+ window.__xavenStationReady=new Promise(resolve=>{window.__xavenResolveStations=resolve;});
  const base="https://services5.arcgis.com/2ZRAaoTSJbQ20ceg/arcgis/rest/services/SELANGOR_RAILWAY_MAP/FeatureServer/";
  const lines=[
   {id:9,name:"KTM Komuter",color:"#174A8B"},{id:10,name:"LRT Ampang",color:"#F58220"},
@@ -153,7 +160,6 @@ async function loadTransitNetwork(map){
  const list=control.querySelector(".transit-list"),toggle=control.querySelector(".transit-toggle");
  toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));list.hidden=!open;});
  const labelLayer=(map.getStyle().layers||[]).find(x=>x.type==="symbol"&&x.layout?.["text-field"]);
- window.__xavenStationPoints=[];
  let loadedLines=0,loadedStations=0;
  for(const line of lines){try{
   const response=await fetch(base+line.id+"/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson");
@@ -185,5 +191,6 @@ async function loadTransitNetwork(map){
  }catch(error){console.warn("Station layer unavailable:",station.name,error);}}
  const foot=document.createElement("div");foot.className="transit-foot";foot.textContent=loadedStations+" station layers loaded · Names appear as you zoom in · MRT3 is proposed";list.appendChild(foot);
  if(!loadedLines&&!loadedStations)toggle.textContent="RAIL NETWORK UNAVAILABLE";
+ if(window.__xavenResolveStations){window.__xavenResolveStations();window.__xavenResolveStations=null;}
 }
 })();
