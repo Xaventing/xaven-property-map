@@ -74,7 +74,6 @@ function openProjectPanel(p,safe,map){
   showZoomLayout(zoomLayoutIndex);
   zoom.classList.add("is-visible");
   zoom.setAttribute("aria-hidden","false");
-  }
  });
  const photos=Array.isArray(p.photos)?p.photos.filter(Boolean):[];
  const layouts=Array.isArray(p.layouts)?p.layouts.filter(x=>x&&x.image):[];
