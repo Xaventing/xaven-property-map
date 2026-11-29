@@ -182,3 +182,13 @@ body.project-panel-open{overflow:hidden;overscroll-behavior:none}
 .project-contact-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 8px;padding:16px 18px;border:1px solid #d7b879;border-radius:9px;background:#d7b879;color:#111b20;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.025em;box-shadow:0 5px 18px rgba(0,0,0,.16);transition:background .2s ease,transform .2s ease}
 .project-contact-cta span{font-size:18px;line-height:1}
 .project-contact-cta:active{transform:scale(.985)}
+
+
+/* Floor plan tap-to-zoom overlay: enlarge the image in place, never navigate away */
+.layout-gallery a.layout-zoom-trigger{cursor:zoom-in}
+.layout-gallery a.layout-zoom-trigger span{letter-spacing:.12em}
+.layout-zoom-overlay{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:64px 16px 58px;background:rgba(5,10,14,.94);backdrop-filter:blur(8px)}
+.layout-zoom-overlay.is-visible{display:flex}
+.layout-zoom-image{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;background:#f5f3ef;border-radius:8px;box-shadow:0 18px 70px rgba(0,0,0,.55)}
+.layout-zoom-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;width:42px;height:42px;border:1px solid rgba(215,184,121,.65);border-radius:50%;background:#101820;color:#f4e6c8;font-size:27px;line-height:1;cursor:pointer}
+.layout-zoom-caption{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#e6d3ad;font-size:10px;font-weight:700;letter-spacing:.2em}
