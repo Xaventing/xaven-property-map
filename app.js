@@ -156,7 +156,10 @@ async function renderProjectTransitAccess(project,safe,panel){
  const lat=Number(project.latitude),lng=Number(project.longitude);
  if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.innerHTML="<p>Project coordinates are missing. Add latitude and longitude in Admin to calculate walking times.</p>";return;}
  if(!window.__xavenStationReady){box.innerHTML="<p>Loading nearby station data…</p>";return;}
- if(!(window.__xavenStationPoints||[]).length){box.innerHTML="<p>Loading nearby station data…</p>";await window.__xavenStationReady;}
+ // Wait for the complete station load, including the separate MRT3 GeoJSON request.
+ // Operational station points may arrive first; do not calculate from that partial list.
+ box.innerHTML="<p>Loading all rail stations, including future MRT3…</p>";
+ await window.__xavenStationReady;
  const stations=window.__xavenStationPoints||[];
  if(!stations.length){box.innerHTML="<p>Nearby station data is unavailable. Please check the rail station data source.</p>";return;}
  const origin={lat,lng};
