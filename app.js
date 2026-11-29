@@ -48,15 +48,33 @@ function openProjectPanel(p,safe,map){
    zoom.id="xaven-layout-zoom";
    zoom.className="layout-zoom-overlay";
    zoom.setAttribute("aria-hidden","true");
-   zoom.innerHTML="<button type='button' class='layout-zoom-close' aria-label='Close enlarged floor plan'>×</button><img class='layout-zoom-image' alt='Enlarged floor plan'><div class='layout-zoom-caption'></div>";
+   zoom.innerHTML="<button type='button' class='layout-zoom-close' aria-label='Close enlarged floor plan'>×</button><button type='button' class='layout-zoom-nav prev' aria-label='Previous layout'>‹</button><img class='layout-zoom-image' alt='Enlarged floor plan'><button type='button' class='layout-zoom-nav next' aria-label='Next layout'>›</button><div class='layout-zoom-caption'></div><div class='layout-zoom-hint'>SWIPE LEFT OR RIGHT TO EXPLORE</div>";
    document.body.appendChild(zoom);
    zoom.addEventListener("click",ev=>{if(ev.target===zoom||ev.target.closest(".layout-zoom-close")){zoom.classList.remove("is-visible");zoom.setAttribute("aria-hidden","true");}});
+   zoom.querySelector(".layout-zoom-nav.prev").addEventListener("click",()=>showZoomLayout(zoomLayoutIndex-1));
+   zoom.querySelector(".layout-zoom-nav.next").addEventListener("click",()=>showZoomLayout(zoomLayoutIndex+1));
+   let swipeStartX=null;
+   zoom.addEventListener("touchstart",ev=>{swipeStartX=ev.changedTouches[0]?.clientX??null;},{passive:true});
+   zoom.addEventListener("touchend",ev=>{if(swipeStartX===null)return;const dx=ev.changedTouches[0].clientX-swipeStartX;swipeStartX=null;if(Math.abs(dx)>45)showZoomLayout(zoomLayoutIndex+(dx<0?1:-1));},{passive:true});
   }
-  zoom.querySelector(".layout-zoom-image").src=imageUrl;
-  zoom.querySelector(".layout-zoom-image").alt=trigger.querySelector("img")?.alt||"Enlarged floor plan";
-  zoom.querySelector(".layout-zoom-caption").textContent=trigger.dataset.layoutLabel||"FLOOR PLAN";
+  const showZoomLayout=i=>{
+   const items=(p.layouts||[]).filter(x=>x&&x.image);
+   if(!items.length)return;
+   zoomLayoutIndex=(i+items.length)%items.length;
+   const item=items[zoomLayoutIndex];
+   zoom.querySelector(".layout-zoom-image").src=item.image;
+   zoom.querySelector(".layout-zoom-image").alt="Floor plan "+(zoomLayoutIndex+1);
+   zoom.querySelector(".layout-zoom-caption").textContent="LAYOUT "+String(zoomLayoutIndex+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
+   const multiple=items.length>1;
+   zoom.querySelectorAll(".layout-zoom-nav").forEach(btn=>btn.hidden=!multiple);
+   zoom.querySelector(".layout-zoom-hint").hidden=!multiple;
+  };
+  const clickedIndex=Array.from(content.querySelectorAll(".layout-zoom-trigger")).indexOf(trigger);
+  let zoomLayoutIndex=Math.max(0,clickedIndex);
+  showZoomLayout(zoomLayoutIndex);
   zoom.classList.add("is-visible");
   zoom.setAttribute("aria-hidden","false");
+  }
  });
  const photos=Array.isArray(p.photos)?p.photos.filter(Boolean):[];
  const layouts=Array.isArray(p.layouts)?p.layouts.filter(x=>x&&x.image):[];
