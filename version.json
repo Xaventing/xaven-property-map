@@ -1,5 +1,5 @@
 {
-  "version": "20261129-24",
+  "version": "20261129-25",
   "updated": "2026-11-29",
-  "note": "Map app asset version; fetched with cache disabled."
+  "note": "Map app asset version; WhatsApp query apostrophe encoded safely."
 }
