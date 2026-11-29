@@ -1,0 +1,885 @@
+{
+  "type": "FeatureCollection",
+  "name": "mrt3_stations",
+  "metadata": {
+    "line": "MRT3 (Future)",
+    "coordinate_note": "Coordinates are approximate locality-level map positions for initial visualization only, not surveyed station entrance or final railway scheme coordinates. Provisional/unlocated stations are retained in station_records without map markers.",
+    "station_list_source": "MRT Corp final railway scheme approved 17 July 2025; station working names and sequence cross-checked against published MRT3 station list.",
+    "route_source": "Existing ArcGIS SELANGOR_RAILWAY_MAP FeatureServer layer 18, retained as indicative legacy GIS alignment; not represented as verified final railway centreline.",
+    "last_reviewed": "2026-11-29"
+  },
+  "station_records": [
+    {
+      "station_code": "CC01",
+      "station_name": "Bukit Kiara Selatan",
+      "sequence": 1,
+      "status": "active",
+      "latitude": 3.138,
+      "longitude": 101.634,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC02",
+      "station_name": "Bukit Kiara",
+      "sequence": 2,
+      "status": "active",
+      "latitude": 3.151,
+      "longitude": 101.633,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC03",
+      "station_name": "Sri Hartamas",
+      "sequence": 3,
+      "status": "active",
+      "latitude": 3.158,
+      "longitude": 101.652,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC04",
+      "station_name": "Bukit Segambut",
+      "sequence": 4,
+      "status": "active",
+      "latitude": 3.184,
+      "longitude": 101.654,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC05",
+      "station_name": "Taman Sri Sinar",
+      "sequence": 5,
+      "status": "active",
+      "latitude": 3.192,
+      "longitude": 101.648,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC06",
+      "station_name": "Dutamas",
+      "sequence": 6,
+      "status": "active",
+      "latitude": 3.174,
+      "longitude": 101.665,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC07",
+      "station_name": "Provisional Station CC07",
+      "sequence": 7,
+      "status": "provisional",
+      "latitude": null,
+      "longitude": null,
+      "coordinate_accuracy": "unlocated",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC08",
+      "station_name": "Provisional Station CC08",
+      "sequence": 8,
+      "status": "provisional",
+      "latitude": null,
+      "longitude": null,
+      "coordinate_accuracy": "unlocated",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC09",
+      "station_name": "Titiwangsa",
+      "sequence": 9,
+      "status": "active",
+      "latitude": 3.173,
+      "longitude": 101.695,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC10",
+      "station_name": "Kampung Puah",
+      "sequence": 10,
+      "status": "active",
+      "latitude": 3.19,
+      "longitude": 101.7,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC11",
+      "station_name": "Jalan Langkawi",
+      "sequence": 11,
+      "status": "active",
+      "latitude": 3.203,
+      "longitude": 101.705,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC12",
+      "station_name": "Danau Kota",
+      "sequence": 12,
+      "status": "active",
+      "latitude": 3.211,
+      "longitude": 101.715,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC13",
+      "station_name": "Setapak",
+      "sequence": 13,
+      "status": "active",
+      "latitude": 3.196,
+      "longitude": 101.725,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC14",
+      "station_name": "Rejang",
+      "sequence": 14,
+      "status": "active",
+      "latitude": 3.189,
+      "longitude": 101.735,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC15",
+      "station_name": "Setiawangsa",
+      "sequence": 15,
+      "status": "active",
+      "latitude": 3.179,
+      "longitude": 101.746,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC16",
+      "station_name": "AU2",
+      "sequence": 16,
+      "status": "active",
+      "latitude": 3.174,
+      "longitude": 101.758,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC17",
+      "station_name": "Taman Hillview",
+      "sequence": 17,
+      "status": "active",
+      "latitude": 3.163,
+      "longitude": 101.77,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC18",
+      "station_name": "Tasik Ampang",
+      "sequence": 18,
+      "status": "active",
+      "latitude": 3.145,
+      "longitude": 101.764,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC19",
+      "station_name": "Kampung Pandan",
+      "sequence": 19,
+      "status": "active",
+      "latitude": 3.137,
+      "longitude": 101.732,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC20",
+      "station_name": "Pandan Indah",
+      "sequence": 20,
+      "status": "active",
+      "latitude": 3.13,
+      "longitude": 101.745,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC21",
+      "station_name": "Taman Kencana",
+      "sequence": 21,
+      "status": "active",
+      "latitude": 3.112,
+      "longitude": 101.747,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC22",
+      "station_name": "Taman Cheras",
+      "sequence": 22,
+      "status": "active",
+      "latitude": 3.102,
+      "longitude": 101.741,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC23",
+      "station_name": "Taman Midah",
+      "sequence": 23,
+      "status": "active",
+      "latitude": 3.102,
+      "longitude": 101.733,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC24",
+      "station_name": "Jalan Yaacob Latif",
+      "sequence": 24,
+      "status": "active",
+      "latitude": 3.104,
+      "longitude": 101.724,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC25",
+      "station_name": "Sri Permaisuri",
+      "sequence": 25,
+      "status": "active",
+      "latitude": 3.104,
+      "longitude": 101.714,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC26",
+      "station_name": "Salak Selatan",
+      "sequence": 26,
+      "status": "active",
+      "latitude": 3.093,
+      "longitude": 101.705,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC27",
+      "station_name": "Salak Jaya",
+      "sequence": 27,
+      "status": "provisional",
+      "latitude": null,
+      "longitude": null,
+      "coordinate_accuracy": "unlocated",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC28",
+      "station_name": "Kuchai",
+      "sequence": 28,
+      "status": "active",
+      "latitude": 3.083,
+      "longitude": 101.693,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC29",
+      "station_name": "Jalan Klang Lama",
+      "sequence": 29,
+      "status": "active",
+      "latitude": 3.093,
+      "longitude": 101.678,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC30",
+      "station_name": "Pantai Dalam",
+      "sequence": 30,
+      "status": "active",
+      "latitude": 3.103,
+      "longitude": 101.674,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC31",
+      "station_name": "Pantai Permai",
+      "sequence": 31,
+      "status": "active",
+      "latitude": 3.112,
+      "longitude": 101.671,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC32",
+      "station_name": "Universiti",
+      "sequence": 32,
+      "status": "active",
+      "latitude": 3.114,
+      "longitude": 101.661,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    },
+    {
+      "station_code": "CC33",
+      "station_name": "UM",
+      "sequence": 33,
+      "status": "active",
+      "latitude": 3.12,
+      "longitude": 101.653,
+      "coordinate_accuracy": "approximate",
+      "source": "MRT Corp MRT3 station scheme for working name/sequence; approximate locality placement for initial map only"
+    }
+  ],
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.634,
+          3.138
+        ]
+      },
+      "properties": {
+        "station_code": "CC01",
+        "station_name": "Bukit Kiara Selatan",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Bukit Kiara Selatan"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.633,
+          3.151
+        ]
+      },
+      "properties": {
+        "station_code": "CC02",
+        "station_name": "Bukit Kiara",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Bukit Kiara"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.652,
+          3.158
+        ]
+      },
+      "properties": {
+        "station_code": "CC03",
+        "station_name": "Sri Hartamas",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Sri Hartamas"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.654,
+          3.184
+        ]
+      },
+      "properties": {
+        "station_code": "CC04",
+        "station_name": "Bukit Segambut",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Bukit Segambut"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.648,
+          3.192
+        ]
+      },
+      "properties": {
+        "station_code": "CC05",
+        "station_name": "Taman Sri Sinar",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Taman Sri Sinar"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.665,
+          3.174
+        ]
+      },
+      "properties": {
+        "station_code": "CC06",
+        "station_name": "Dutamas",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Dutamas"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.695,
+          3.173
+        ]
+      },
+      "properties": {
+        "station_code": "CC09",
+        "station_name": "Titiwangsa",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Titiwangsa"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.7,
+          3.19
+        ]
+      },
+      "properties": {
+        "station_code": "CC10",
+        "station_name": "Kampung Puah",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Kampung Puah"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.705,
+          3.203
+        ]
+      },
+      "properties": {
+        "station_code": "CC11",
+        "station_name": "Jalan Langkawi",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Jalan Langkawi"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.715,
+          3.211
+        ]
+      },
+      "properties": {
+        "station_code": "CC12",
+        "station_name": "Danau Kota",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Danau Kota"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.725,
+          3.196
+        ]
+      },
+      "properties": {
+        "station_code": "CC13",
+        "station_name": "Setapak",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Setapak"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.735,
+          3.189
+        ]
+      },
+      "properties": {
+        "station_code": "CC14",
+        "station_name": "Rejang",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Rejang"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.746,
+          3.179
+        ]
+      },
+      "properties": {
+        "station_code": "CC15",
+        "station_name": "Setiawangsa",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Setiawangsa"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.758,
+          3.174
+        ]
+      },
+      "properties": {
+        "station_code": "CC16",
+        "station_name": "AU2",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 AU2"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.77,
+          3.163
+        ]
+      },
+      "properties": {
+        "station_code": "CC17",
+        "station_name": "Taman Hillview",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Taman Hillview"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.764,
+          3.145
+        ]
+      },
+      "properties": {
+        "station_code": "CC18",
+        "station_name": "Tasik Ampang",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Tasik Ampang"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.732,
+          3.137
+        ]
+      },
+      "properties": {
+        "station_code": "CC19",
+        "station_name": "Kampung Pandan",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Kampung Pandan"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.745,
+          3.13
+        ]
+      },
+      "properties": {
+        "station_code": "CC20",
+        "station_name": "Pandan Indah",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Pandan Indah"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.747,
+          3.112
+        ]
+      },
+      "properties": {
+        "station_code": "CC21",
+        "station_name": "Taman Kencana",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Taman Kencana"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.741,
+          3.102
+        ]
+      },
+      "properties": {
+        "station_code": "CC22",
+        "station_name": "Taman Cheras",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Taman Cheras"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.733,
+          3.102
+        ]
+      },
+      "properties": {
+        "station_code": "CC23",
+        "station_name": "Taman Midah",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Taman Midah"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.724,
+          3.104
+        ]
+      },
+      "properties": {
+        "station_code": "CC24",
+        "station_name": "Jalan Yaacob Latif",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Jalan Yaacob Latif"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.714,
+          3.104
+        ]
+      },
+      "properties": {
+        "station_code": "CC25",
+        "station_name": "Sri Permaisuri",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Sri Permaisuri"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.705,
+          3.093
+        ]
+      },
+      "properties": {
+        "station_code": "CC26",
+        "station_name": "Salak Selatan",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Salak Selatan"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.693,
+          3.083
+        ]
+      },
+      "properties": {
+        "station_code": "CC28",
+        "station_name": "Kuchai",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Kuchai"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.678,
+          3.093
+        ]
+      },
+      "properties": {
+        "station_code": "CC29",
+        "station_name": "Jalan Klang Lama",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Jalan Klang Lama"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.674,
+          3.103
+        ]
+      },
+      "properties": {
+        "station_code": "CC30",
+        "station_name": "Pantai Dalam",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Pantai Dalam"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.671,
+          3.112
+        ]
+      },
+      "properties": {
+        "station_code": "CC31",
+        "station_name": "Pantai Permai",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Pantai Permai"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.661,
+          3.114
+        ]
+      },
+      "properties": {
+        "station_code": "CC32",
+        "station_name": "Universiti",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 Universiti"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.653,
+          3.12
+        ]
+      },
+      "properties": {
+        "station_code": "CC33",
+        "station_name": "UM",
+        "line": "MRT3 (Future)",
+        "status": "future",
+        "coordinate_accuracy": "approximate",
+        "marker_label": "FUTURE MRT3 UM"
+      }
+    }
+  ]
+}
