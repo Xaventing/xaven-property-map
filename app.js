@@ -178,12 +178,21 @@ async function renderProjectTransitAccess(project,safe,panel){
   method="route";
  }catch(error){
   console.warn("Pedestrian routing unavailable:",error);
-  // Do not fabricate MRT3 walking access when pedestrian routing is unavailable.
-  const operational=candidates.filter(s=>!s.future);
-  results=operational.map(s=>{const distance=s.straightKm*1.3;return {...s,distance,minutes:Math.max(1,Math.round(distance/4.5*60))};}).filter(s=>s.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
+  // Keep future MRT3 access visible when the public pedestrian router is unavailable.
+  // This is explicitly labelled as an estimate, never presented as a routed walk.
+  results=candidates.map(s=>{const distance=s.straightKm*1.3;return {...s,distance,minutes:Math.max(1,Math.round(distance/4.5*60))};}).filter(s=>s.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
  }
- if(!results.length){box.innerHTML="<p>No rail station with an available pedestrian route is within 15 minutes.</p>";return;}
- box.innerHTML="<ul class='transit-access-list'>"+results.map(s=>"<li><span class='transit-access-dot' style='background:"+safe(s.color)+"'></span><span class='transit-access-name'><b>"+(s.future?(s.provisional?"PROVISIONAL · ":"FUTURE MRT3 "):"")+safe(s.name)+"</b><small>"+safe(s.line)+" · "+s.distance.toFixed(2)+" km walk"+(s.future?" · coordinate supplied by user":"")+"</small></span><strong>"+s.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>"+(method==="route"?"Walking time from OpenStreetMap pedestrian routing. MRT3 is a future line; station coordinates are user-supplied and not independently surveyed. Walking results are route-engine calculations to planned station points, not confirmed station entrance access.":"Estimated walking time based on straight-line distance with a 1.3× road-winding factor and 4.5 km/h walking speed. This is an estimate, not a verified pedestrian route.")+"</p>";
+ // If the router responds but omits an individual MRT3 target, retain that nearby station
+ // with a clearly marked estimate rather than silently dropping it.
+ if(method==="route"){
+  const found=new Set(results.map(s=>s.station_code||s.name));
+  const missingFuture=candidates.filter(s=>s.future&&!found.has(s.station_code||s.name));
+  const estimatedFuture=missingFuture.map(s=>{const distance=s.straightKm*1.3;return {...s,distance,minutes:Math.max(1,Math.round(distance/4.5*60)),estimated:true};}).filter(s=>s.minutes<=15);
+  results.push(...estimatedFuture);
+  results.sort((a,b)=>a.minutes-b.minutes);
+ }
+ if(!results.length){box.innerHTML="<p>No rail station found within the 2 km station search radius.</p>";return;}
+ box.innerHTML="<ul class='transit-access-list'>"+results.map(s=>"<li><span class='transit-access-dot' style='background:"+safe(s.color)+"'></span><span class='transit-access-name'><b>"+(s.future?(s.provisional?"PROVISIONAL · ":"FUTURE MRT3 "):"")+safe(s.name)+"</b><small>"+safe(s.line)+" · "+s.distance.toFixed(2)+" km walk"+(s.estimated?" · estimated":s.future?" · route-engine distance":"")+(s.future?" · coordinate supplied by user":"")+"</small></span><strong>"+s.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>"+(method==="route"?"Walking time from OpenStreetMap pedestrian routing where available. Nearby MRT3 points without a returned pedestrian route are shown as estimates using 1.3× straight-line distance and 4.5 km/h walking speed. MRT3 is a future line; station coordinates are user-supplied and do not confirm station entrance access.":"Estimated walking time based on straight-line distance with a 1.3× road-winding factor and 4.5 km/h walking speed. This is an estimate, not a verified pedestrian route. MRT3 is a future line and station coordinates are user-supplied.")+"</p>";
 }
 async function loadTransitNetwork(map){
  window.__xavenStationPoints=[];
