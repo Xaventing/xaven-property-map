@@ -33,9 +33,31 @@ function openProjectPanel(p,safe,map){
   panel.innerHTML="<div class='project-panel-head'><span class='panel-kicker'>XAVEN PROPERTY MAP</span><button type='button' class='panel-close' aria-label='Close project details'>×</button></div><div class='project-panel-content'></div>";
   document.body.appendChild(panel);
   panel.querySelector(".panel-close").addEventListener("click",()=>closeProjectPanel(map));
-  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeProjectPanel(map);});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){const zoom=document.getElementById("xaven-layout-zoom");if(zoom?.classList.contains("is-visible")){zoom.classList.remove("is-visible");zoom.setAttribute("aria-hidden","true");return;}closeProjectPanel(map);}});
  }
  const content=panel.querySelector(".project-panel-content");
+ content.addEventListener("click",e=>{
+  const trigger=e.target.closest(".layout-zoom-trigger");
+  if(!trigger)return;
+  e.preventDefault();
+  const imageUrl=trigger.dataset.layoutImage;
+  if(!imageUrl)return;
+  let zoom=document.getElementById("xaven-layout-zoom");
+  if(!zoom){
+   zoom=document.createElement("div");
+   zoom.id="xaven-layout-zoom";
+   zoom.className="layout-zoom-overlay";
+   zoom.setAttribute("aria-hidden","true");
+   zoom.innerHTML="<button type='button' class='layout-zoom-close' aria-label='Close enlarged floor plan'>×</button><img class='layout-zoom-image' alt='Enlarged floor plan'><div class='layout-zoom-caption'></div>";
+   document.body.appendChild(zoom);
+   zoom.addEventListener("click",ev=>{if(ev.target===zoom||ev.target.closest(".layout-zoom-close")){zoom.classList.remove("is-visible");zoom.setAttribute("aria-hidden","true");}});
+  }
+  zoom.querySelector(".layout-zoom-image").src=imageUrl;
+  zoom.querySelector(".layout-zoom-image").alt=trigger.querySelector("img")?.alt||"Enlarged floor plan";
+  zoom.querySelector(".layout-zoom-caption").textContent=trigger.dataset.layoutLabel||"FLOOR PLAN";
+  zoom.classList.add("is-visible");
+  zoom.setAttribute("aria-hidden","false");
+ });
  const photos=Array.isArray(p.photos)?p.photos.filter(Boolean):[];
  const layouts=Array.isArray(p.layouts)?p.layouts.filter(x=>x&&x.image):[];
  const price=String(p.price||"").replace(/[^0-9.]/g,"");
@@ -44,7 +66,7 @@ function openProjectPanel(p,safe,map){
  const facts=[["Developer",p.developer],["Property type",p.type],["Built-up",p.size],["Bedrooms",p.bedrooms],["Completion",p.completion]].filter(x=>x[1]);
  const factHtml=facts.length?"<div class='project-facts'>"+facts.map(x=>"<div><small>"+safe(x[0])+"</small><b>"+safe(x[1])+"</b></div>").join("")+"</div>":"";
  const tags=Array.isArray(p.tags)?p.tags:[];
- content.innerHTML=hero+"<div class='project-info'><div class='project-location'>"+safe(p.location||"Kuala Lumpur")+"</div><h2>"+safe(p.name||"Property")+"</h2><div class='project-price'>"+money+"</div><div class='project-price-caption'>Starting price</div>"+(tags.length?"<div class='project-tags'>"+tags.map(t=>"<span>"+safe(t)+"</span>").join("")+"</div>":"")+factHtml+(p.description?"<section class='project-section'><h3>About this project</h3><p>"+safe(p.description)+"</p></section>":"")+(p.usp?"<section class='project-section'><h3>Project highlights</h3><p>"+safe(p.usp)+"</p></section>":"")+(layouts.length?"<section class='project-section'><h3>Floor Plan Gallery</h3><p class='layout-swipe-hint'>Swipe left or right to explore layouts</p><div class='layout-gallery'>"+layouts.map((l,i)=>"<a href='"+safe(l.image)+"' target='_blank' rel='noopener'><img src='"+safe(l.image)+"' alt='Floor plan "+(i+1)+"' loading='lazy'><span>LAYOUT "+String(i+1).padStart(2,"0")+" ↗</span></a>").join("")+"</div></section>":"")+(p.brochure?"<a class='project-brochure' href='"+safe(p.brochure)+"' target='_blank' rel='noopener'>View project brochure <span>↗</span></a>":"")+"<section class='project-section project-transit-access'><h3>Public Transport · 15-Min Walk</h3><div class='transit-access-results'><p>Checking nearby stations and walking routes…</p></div></section><a class='project-contact-cta' href='https://wa.me/60182057030?text="+encodeURIComponent("Hi Xaven, I'm interested in "+(p.name||"this project")+". can I get more details for "+(p.name||"this project")+"?")+"' target='_blank' rel='noopener'>Request Project Details <span>↗</span></a></div>";
+ content.innerHTML=hero+"<div class='project-info'><div class='project-location'>"+safe(p.location||"Kuala Lumpur")+"</div><h2>"+safe(p.name||"Property")+"</h2><div class='project-price'>"+money+"</div><div class='project-price-caption'>Starting price</div>"+(tags.length?"<div class='project-tags'>"+tags.map(t=>"<span>"+safe(t)+"</span>").join("")+"</div>":"")+factHtml+(p.description?"<section class='project-section'><h3>About this project</h3><p>"+safe(p.description)+"</p></section>":"")+(p.usp?"<section class='project-section'><h3>Project highlights</h3><p>"+safe(p.usp)+"</p></section>":"")+(layouts.length?"<section class='project-section'><h3>Floor Plan Gallery</h3><p class='layout-swipe-hint'>Swipe left or right to explore layouts</p><div class='layout-gallery'>"+layouts.map((l,i)=>"<a href='"+safe(l.image)+"' class='layout-zoom-trigger' data-layout-image='"+safe(l.image)+"' data-layout-label='LAYOUT "+String(i+1).padStart(2,"0")+"' aria-label='Enlarge floor plan "+(i+1)+"'><img src='"+safe(l.image)+"' alt='Floor plan "+(i+1)+"' loading='lazy'><span>LAYOUT "+String(i+1).padStart(2,"0")+" · TAP TO ZOOM</span></a>").join("")+"</div></section>":"")+(p.brochure?"<a class='project-brochure' href='"+safe(p.brochure)+"' target='_blank' rel='noopener'>View project brochure <span>↗</span></a>":"")+"<section class='project-section project-transit-access'><h3>Public Transport · 15-Min Walk</h3><div class='transit-access-results'><p>Checking nearby stations and walking routes…</p></div></section><a class='project-contact-cta' href='https://wa.me/60182057030?text="+encodeURIComponent("Hi Xaven, I'm interested in "+(p.name||"this project")+". can I get more details for "+(p.name||"this project")+"?")+"' target='_blank' rel='noopener'>Request Project Details <span>↗</span></a></div>";
  const scroller=panel.querySelector(".project-panel-content");
  scroller.addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
  scroller.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
