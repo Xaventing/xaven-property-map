@@ -174,11 +174,13 @@ async function renderProjectTransitAccess(project,safe,panel){
   results=candidates.map((s,i)=>{const route=data.sources_to_targets[0][i];if(!route||route.time==null||route.distance==null)return null;return {...s,minutes:Math.max(1,Math.round(route.time/60)),distance:route.distance};}).filter(x=>x&&x.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
   method="route";
  }catch(error){
-  console.warn("Pedestrian routing unavailable; using clearly labelled estimate:",error);
-  results=candidates.map(s=>{const distance=s.straightKm*1.3;return {...s,distance,minutes:Math.max(1,Math.round(distance/4.5*60))};}).filter(s=>s.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
+  console.warn("Pedestrian routing unavailable:",error);
+  // Do not fabricate MRT3 walking access when pedestrian routing is unavailable.
+  const operational=candidates.filter(s=>!s.future);
+  results=operational.map(s=>{const distance=s.straightKm*1.3;return {...s,distance,minutes:Math.max(1,Math.round(distance/4.5*60))};}).filter(s=>s.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
  }
  if(!results.length){box.innerHTML="<p>No rail station is within an estimated 15-minute walk.</p>";return;}
- box.innerHTML="<ul class='transit-access-list'>"+results.map(s=>"<li><span class='transit-access-dot' style='background:"+safe(s.color)+"'></span><span class='transit-access-name'><b>"+safe(s.name)+"</b><small>"+safe(s.line)+" · "+s.distance.toFixed(2)+" km walk</small></span><strong>"+s.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>"+(method==="route"?"Walking time from OpenStreetMap pedestrian routing. Actual time may vary by entrance, crossings and walking pace.":"Estimated walking time based on straight-line distance with a 1.3× road-winding factor and 4.5 km/h walking speed. This is an estimate, not a verified pedestrian route.")+"</p>";
+ box.innerHTML="<ul class='transit-access-list'>"+results.map(s=>"<li><span class='transit-access-dot' style='background:"+safe(s.color)+"'></span><span class='transit-access-name'><b>"+safe(s.name)+"</b><small>"+safe(s.line)+" · "+s.distance.toFixed(2)+" km walk</small></span><strong>"+s.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>"+(method==="route"?"Walking time from OpenStreetMap pedestrian routing. MRT3 is a future line; its station locations are approximate and walking results are estimates, not confirmed access routes.":"Estimated walking time based on straight-line distance with a 1.3× road-winding factor and 4.5 km/h walking speed. This is an estimate, not a verified pedestrian route.")+"</p>";
 }
 async function loadTransitNetwork(map){
  window.__xavenStationPoints=[];
@@ -205,7 +207,7 @@ async function loadTransitNetwork(map){
   {id:11,name:"LRT Sri Petaling",color:"#7A263A"},{id:12,name:"LRT Kelana Jaya",color:"#E31B5D"},
   {id:13,name:"KLIA Transit",color:"#20A6A6"},{id:14,name:"KL Monorail",color:"#8CC63E"},
   {id:15,name:"MRT Kajang",color:"#00843D"},{id:16,name:"LRT Shah Alam",color:"#39A9DB"},
-  {id:17,name:"MRT Putrajaya",color:"#F2C500"},{id:18,name:"MRT3 · Proposed",color:"#777777",planned:true}
+  {id:17,name:"MRT Putrajaya",color:"#F2C500"}
  ];
  const control=document.createElement("section");control.className="transit-control";
  control.innerHTML="<button type='button' class='transit-toggle' aria-expanded='false'><span class='transit-toggle-dot'></span> RAIL NETWORK & STATIONS <span class='transit-chevron'>⌄</span></button><div class='transit-list' hidden></div>";
@@ -229,7 +231,7 @@ async function loadTransitNetwork(map){
   return {station,geo,points};
  });
  // Station records load independently and in parallel; project-card calculations do not wait for route drawing.
- Promise.allSettled(stationPromises).then(results=>{
+ Promise.allSettled(stationPromises).then(async results=>{
   const failed=[];
   for(let i=0;i<results.length;i++){
    const result=results[i];if(result.status!=="fulfilled"){failed.push(stations[i].name);console.warn("Station data failed:",stations[i].name,result.reason);continue;}
@@ -246,6 +248,27 @@ async function loadTransitNetwork(map){
    const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=true;checkbox.addEventListener("change",()=>{for(const id of [circleId,textId])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",checkbox.checked?"visible":"none");});
    row.append(swatch,name,checkbox);list.appendChild(row);
   }
+  // Load the maintained MRT3 station dataset. Coordinates are explicitly marked approximate.
+  try{
+   const mrtResponse=await fetch("./mrt3_stations.geojson?v=20261129-1",{cache:"no-store"});
+   if(!mrtResponse.ok)throw new Error("MRT3 station dataset HTTP "+mrtResponse.status);
+   const mrtData=await mrtResponse.json();
+   const mrtPoints=(mrtData.features||[]).filter(f=>f.geometry?.type==="Point").map(f=>{
+    const [lng,lat]=f.geometry.coordinates,p=f.properties||{};
+    return {lat,lng,name:p.station_name,line:"MRT3 (Future)",color:"#5554C8",future:true,station_code:p.station_code,coordinate_accuracy:p.coordinate_accuracy||"approximate",source:p.source};
+   });
+   window.__xavenStationPoints.push(...mrtPoints);
+   const mrtSource="xaven-mrt3-stations";
+   map.addSource(mrtSource,{type:"geojson",data:mrtData});
+   map.addLayer({id:mrtSource+"-dots",type:"circle",source:mrtSource,minzoom:9,paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,3.5,12,5,16,7],"circle-color":"#5554C8","circle-stroke-color":"#fff","circle-stroke-width":2.2}});
+   map.addLayer({id:mrtSource+"-labels",type:"symbol",source:mrtSource,minzoom:11.2,layout:{"text-field":["concat","FUTURE MRT3 ",["get","station_name"]],"text-font":["Noto Sans Regular"],"text-size":["interpolate",["linear"],["zoom"],11.2,8,14,10,17,11],"text-offset":[0,1.2],"text-anchor":"top","text-allow-overlap":false},paint:{"text-color":"#4949A9","text-halo-color":"#fff","text-halo-width":2.4}});
+   const row=document.createElement("label");row.className="transit-row";
+   const swatch=document.createElement("span");swatch.className="transit-swatch station-dot";swatch.style.background="#5554C8";
+   const name=document.createElement("span");name.textContent="FUTURE MRT3 Stations ("+mrtPoints.length+" mapped)";
+   const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=true;checkbox.addEventListener("change",()=>{for(const id of [mrtSource+"-dots",mrtSource+"-labels"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",checkbox.checked?"visible":"none");});
+   row.append(swatch,name,checkbox);list.insertBefore(row,list.firstChild);
+   window.__xavenMrt3StationCount=mrtPoints.length;
+  }catch(e){console.warn("MRT3 station data unavailable:",e);window.__xavenMrt3StationCount=0;}
   const foot=document.createElement("div");foot.className="transit-foot";
   foot.textContent=window.__xavenStationPoints.length+" station locations loaded"+(failed.length?" · Failed: "+failed.join(", "):"");
   list.appendChild(foot);
@@ -262,6 +285,17 @@ async function loadTransitNetwork(map){
    const name=document.createElement("span");name.textContent=line.name;const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=true;checkbox.addEventListener("change",()=>map.setLayoutProperty(sourceId+"-line","visibility",checkbox.checked?"visible":"none"));
    row.append(swatch,name,checkbox);list.insertBefore(row,list.firstChild);
   }catch(e){console.warn("Rail line failed:",line.name,e);}}
+  // Render the existing GIS-provided MRT3 corridor as an indicative future alignment.
+  try{
+   const raw=await queryLayer(18),geo=toGeoJSON(raw);if(!geo.features.length)throw new Error("No MRT3 route geometry returned");
+   const sourceId="xaven-mrt3-future-route";map.addSource(sourceId,{type:"geojson",data:geo});
+   map.addLayer({id:sourceId+"-line",type:"line",source:sourceId,paint:{"line-color":"#5554C8","line-width":["interpolate",["linear"],["zoom"],8,2.5,12,4,16,5.5],"line-opacity":.88,"line-dasharray":[2.2,1.4]}},labelLayer?.id);
+   const row=document.createElement("label");row.className="transit-row";const swatch=document.createElement("span");swatch.className="transit-swatch";swatch.style.background="#5554C8";
+   const name=document.createElement("span");name.textContent="FUTURE MRT3 · Indicative alignment";
+   const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=true;checkbox.addEventListener("change",()=>map.setLayoutProperty(sourceId+"-line","visibility",checkbox.checked?"visible":"none"));
+   row.append(swatch,name,checkbox);list.insertBefore(row,list.firstChild);
+   window.__xavenMrt3RouteLoaded=true;
+  }catch(e){console.warn("MRT3 indicative route unavailable:",e);window.__xavenMrt3RouteLoaded=false;}
   const divider=document.createElement("div");divider.className="transit-subhead";divider.textContent="STATIONS";list.insertBefore(divider,list.querySelector(".transit-row")?.nextSibling||null);
  })();
 }
