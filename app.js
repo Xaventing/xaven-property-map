@@ -255,16 +255,16 @@ async function loadTransitNetwork(map){
    const mrtData=await mrtResponse.json();
    const mrtPoints=(mrtData.features||[]).filter(f=>f.geometry?.type==="Point").map(f=>{
     const [lng,lat]=f.geometry.coordinates,p=f.properties||{};
-    return {lat,lng,name:p.station_name,line:"MRT3 (Future)",color:"#5554C8",future:true,station_code:p.station_code,coordinate_accuracy:p.coordinate_accuracy||"approximate",source:p.source};
+    return {lat,lng,name:p.station_name,line:"MRT3 (Future)",color:"#5554C8",future:true,provisional:p.status==="provisional",station_code:p.station_code,coordinate_accuracy:p.coordinate_accuracy||"user_supplied_google_maps",source:p.source};
    });
    window.__xavenStationPoints.push(...mrtPoints);
    const mrtSource="xaven-mrt3-stations";
    map.addSource(mrtSource,{type:"geojson",data:mrtData});
    map.addLayer({id:mrtSource+"-dots",type:"circle",source:mrtSource,minzoom:9,paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,3.5,12,5,16,7],"circle-color":"#5554C8","circle-stroke-color":"#fff","circle-stroke-width":2.2}});
-   map.addLayer({id:mrtSource+"-labels",type:"symbol",source:mrtSource,minzoom:11.2,layout:{"text-field":["concat","FUTURE MRT3 ",["get","station_name"]],"text-font":["Noto Sans Regular"],"text-size":["interpolate",["linear"],["zoom"],11.2,8,14,10,17,11],"text-offset":[0,1.2],"text-anchor":"top","text-allow-overlap":false},paint:{"text-color":"#4949A9","text-halo-color":"#fff","text-halo-width":2.4}});
+   map.addLayer({id:mrtSource+"-labels",type:"symbol",source:mrtSource,minzoom:11.2,layout:{"text-field":["case",["==",["get","status"],"provisional"],["concat","PROVISIONAL · ",["get","station_name"]],["concat","FUTURE MRT3 ",["get","station_name"]]],"text-font":["Noto Sans Regular"],"text-size":["interpolate",["linear"],["zoom"],11.2,8,14,10,17,11],"text-offset":[0,1.2],"text-anchor":"top","text-allow-overlap":false},paint:{"text-color":"#4949A9","text-halo-color":"#fff","text-halo-width":2.4}});
    const row=document.createElement("label");row.className="transit-row";
    const swatch=document.createElement("span");swatch.className="transit-swatch station-dot";swatch.style.background="#5554C8";
-   const name=document.createElement("span");name.textContent="FUTURE MRT3 Stations ("+mrtPoints.length+" mapped)";
+   const name=document.createElement("span");name.textContent="FUTURE MRT3 Stations ("+mrtPoints.length+" mapped · 4 provisional)";
    const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=true;checkbox.addEventListener("change",()=>{for(const id of [mrtSource+"-dots",mrtSource+"-labels"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",checkbox.checked?"visible":"none");});
    row.append(swatch,name,checkbox);list.insertBefore(row,list.firstChild);
    window.__xavenMrt3StationCount=mrtPoints.length;
