@@ -21,6 +21,34 @@ fetch(styleUrl).then(response=>{if(!response.ok)throw new Error("Style request r
   function reset(){map.flyTo({center,zoom,pitch:58,bearing:-12,duration:1000});view("3d");el("search").value="";el("clear").hidden=true;el("status").textContent="Try KLCC, Mont Kiara or Bangsar.";}
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>view(b.dataset.view)));
   el("reset").onclick=reset;el("overview").onclick=reset;
+  let userLocationMarker=null;
+  const nearbyButton=el("nearby-me");
+  if(nearbyButton)nearbyButton.addEventListener("click",()=>{
+    if(!navigator.geolocation){el("status").textContent="Location is not supported by this browser.";return;}
+    nearbyButton.disabled=true;nearbyButton.classList.add("is-loading");nearbyButton.textContent="Locating…";
+    navigator.geolocation.getCurrentPosition(position=>{
+      const lat=position.coords.latitude,lng=position.coords.longitude;
+      const locationElement=document.createElement("div");locationElement.className="user-location-marker";locationElement.setAttribute("aria-label","Your current location");
+      if(userLocationMarker)userLocationMarker.remove();
+      userLocationMarker=new maplibregl.Marker({element:locationElement,anchor:"center"}).setLngLat([lng,lat]).addTo(map);
+      const nearby=window.__xavenProjectMarkers||[];
+      let nearbyCount=0;
+      nearby.forEach(item=>{
+        const distance=haversineKm({lat,lng},{lat:item.lat,lng:item.lng});
+        const isNearby=distance<=5;
+        item.element.classList.toggle("is-nearby",isNearby);
+        item.element.classList.toggle("is-not-nearby",!isNearby);
+        if(isNearby)nearbyCount++;
+      });
+      map.flyTo({center:[lng,lat],zoom:14.8,pitch:58,bearing:-12,duration:1300,essential:true});
+      el("status").textContent="Your location shown · "+nearbyCount+" project"+(nearbyCount===1?"":"s")+" within 5 km highlighted. All projects remain visible.";
+      nearbyButton.textContent="◎  Nearby Me";nearbyButton.disabled=false;nearbyButton.classList.remove("is-loading");
+    },error=>{
+      const message=error.code===1?"Location permission denied. Allow location access in your browser settings.":error.code===2?"Your location is currently unavailable. Try again in an open area.":"Location request timed out. Please try again.";
+      el("status").textContent=message;nearbyButton.textContent="◎  Nearby Me";nearbyButton.disabled=false;nearbyButton.classList.remove("is-loading");
+    },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  });
+
   const search=()=>{const q=el("search").value.trim().toLowerCase();el("clear").hidden=!q;if(!q)return;const a=areas[q];if(!a){el("status").textContent="Not found in this starter search. Try a suggested area.";return;}map.flyTo({center:a[0],zoom:a[1],pitch:58,bearing:-12,duration:950});el("status").textContent="Showing "+q.replace(/\\b\\w/g,c=>c.toUpperCase())+".";};
   el("search").addEventListener("keydown",e=>{if(e.key==="Enter")search();});el("search").addEventListener("input",()=>{el("clear").hidden=!el("search").value.trim();});el("clear").onclick=()=>{el("search").value="";el("clear").hidden=true;el("status").textContent="Try KLCC, Mont Kiara or Bangsar.";};
 }).catch(e=>{console.error("Map style initialization failed:",e);showError(e.message||"Could not fetch the map style.");});
@@ -108,7 +136,7 @@ async function loadPublishedProjects(map,maplibregl){
     const db=getFirestore(app);
     const snap=await getDocs(query(collection(db,"projects"),where("status","==","Published")));
     const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    let count=0;
+    let count=0;\n    window.__xavenProjectMarkers=[];
     snap.forEach(doc=>{
       const p=doc.data(),lat=Number(p.latitude),lng=Number(p.longitude);
       if(p.latitude===null||p.latitude===undefined||p.latitude===""||p.longitude===null||p.longitude===undefined||p.longitude===""||!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)return;
@@ -131,7 +159,7 @@ async function loadPublishedProjects(map,maplibregl){
       pinIcon.setAttribute("aria-hidden","true");
       pinIcon.innerHTML="<path d='M12 0C5.37 0 0 5.37 0 12c0 8.2 12 24 12 24s12-15.8 12-24C24 5.37 18.63 0 12 0Z' fill='#e53935' stroke='#fff' stroke-width='2'/><circle cx='12' cy='12' r='4.2' fill='#fff'/>";
       pin.append(pinLabel,pinIcon);
-      new maplibregl.Marker({element:pin,anchor:"bottom",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat([lng,lat]).addTo(map);
+      new maplibregl.Marker({element:pin,anchor:"bottom",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat([lng,lat]).addTo(map);\n      window.__xavenProjectMarkers.push({element:pin,lat,lng,name:p.name||"Project"});
       pin.addEventListener("click",()=>{
         closeProjectPanel(map);
         const targetZoom=Math.max(map.getZoom(),16.2);
