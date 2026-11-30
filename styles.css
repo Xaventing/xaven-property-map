@@ -207,3 +207,7 @@ body.project-panel-open{overflow:hidden;overscroll-behavior:none}
 .layout-zoom-hint{position:absolute;bottom:max(42px,calc(env(safe-area-inset-bottom) + 24px));left:0;right:0;text-align:center;color:rgba(244,230,200,.62);font-size:8px;letter-spacing:.16em;pointer-events:none}
 .layout-zoom-image{touch-action:pan-y}
 @media(max-width:700px){.layout-zoom-nav{width:34px;height:46px;font-size:29px}.layout-zoom-nav.prev{left:5px}.layout-zoom-nav.next{right:5px}}
+
+/* Nearby Me: pin firmly to the lower-right of the map viewport */
+.map-panel>.nearby-me-fab{position:absolute!important;z-index:30!important;top:auto!important;left:auto!important;right:20px!important;bottom:24px!important;display:inline-flex!important;align-items:center;justify-content:center;}
+@media(max-width:650px){.map-panel>.nearby-me-fab{right:14px!important;bottom:24px!important;}}
