@@ -136,7 +136,8 @@ async function loadPublishedProjects(map,maplibregl){
     const db=getFirestore(app);
     const snap=await getDocs(query(collection(db,"projects"),where("status","==","Published")));
     const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    let count=0;\n    window.__xavenProjectMarkers=[];
+    let count=0;
+    window.__xavenProjectMarkers=[];
     snap.forEach(doc=>{
       const p=doc.data(),lat=Number(p.latitude),lng=Number(p.longitude);
       if(p.latitude===null||p.latitude===undefined||p.latitude===""||p.longitude===null||p.longitude===undefined||p.longitude===""||!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)return;
@@ -159,7 +160,8 @@ async function loadPublishedProjects(map,maplibregl){
       pinIcon.setAttribute("aria-hidden","true");
       pinIcon.innerHTML="<path d='M12 0C5.37 0 0 5.37 0 12c0 8.2 12 24 12 24s12-15.8 12-24C24 5.37 18.63 0 12 0Z' fill='#e53935' stroke='#fff' stroke-width='2'/><circle cx='12' cy='12' r='4.2' fill='#fff'/>";
       pin.append(pinLabel,pinIcon);
-      new maplibregl.Marker({element:pin,anchor:"bottom",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat([lng,lat]).addTo(map);\n      window.__xavenProjectMarkers.push({element:pin,lat,lng,name:p.name||"Project"});
+      new maplibregl.Marker({element:pin,anchor:"bottom",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat([lng,lat]).addTo(map);
+      window.__xavenProjectMarkers.push({element:pin,lat,lng,name:p.name||"Project"});
       pin.addEventListener("click",()=>{
         closeProjectPanel(map);
         const targetZoom=Math.max(map.getZoom(),16.2);
