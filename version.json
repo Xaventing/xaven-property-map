@@ -1,5 +1,5 @@
 {
-  "version": "20261130-01",
+  "version": "20261130-02",
   "updated": "2026-11-30",
-  "note": "Nearby Me GPS and project highlighting."
+  "note": "Fix app.js syntax and move Nearby Me control to bottom of map."
 }
