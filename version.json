@@ -1,5 +1,5 @@
 {
-  "version": "20261130-03",
-  "updated": "2026-11-30",
-  "note": "Force Nearby Me to lower-right of map and bust stylesheet cache."
+  "version": "20261202-01",
+  "updated": "2026-12-02",
+  "note": "Nearby Me position option B: bottom-right of map viewport."
 }
