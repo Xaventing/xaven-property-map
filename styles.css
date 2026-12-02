@@ -231,3 +231,23 @@ body.project-panel-open{overflow:hidden;overscroll-behavior:none}
     bottom:24px!important;
   }
 }
+
+
+/* Nearby Me placement: option C — directly above the bottom search/control bar */
+#nearby-me.nearby-me-fab{
+  position:absolute!important;
+  top:auto!important;
+  left:auto!important;
+  right:20px!important;
+  bottom:108px!important;
+  z-index:999!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+@media(max-width:650px){
+  #nearby-me.nearby-me-fab{
+    right:14px!important;
+    bottom:116px!important;
+  }
+}
