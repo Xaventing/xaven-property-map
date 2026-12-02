@@ -211,3 +211,23 @@ body.project-panel-open{overflow:hidden;overscroll-behavior:none}
 /* Nearby Me: pin firmly to the lower-right of the map viewport */
 .map-panel>.nearby-me-fab{position:absolute!important;z-index:30!important;top:auto!important;left:auto!important;right:20px!important;bottom:24px!important;display:inline-flex!important;align-items:center;justify-content:center;}
 @media(max-width:650px){.map-panel>.nearby-me-fab{right:14px!important;bottom:24px!important;}}
+
+
+/* Nearby Me placement: option B — fixed bottom-right of the map viewport */
+#nearby-me.nearby-me-fab{
+  position:fixed!important;
+  top:auto!important;
+  left:auto!important;
+  right:20px!important;
+  bottom:24px!important;
+  z-index:999!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+@media(max-width:650px){
+  #nearby-me.nearby-me-fab{
+    right:14px!important;
+    bottom:24px!important;
+  }
+}
