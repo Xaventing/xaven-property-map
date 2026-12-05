@@ -241,19 +241,25 @@ async function renderProjectEducationAccess(project,safe,panel){
  let geo=window.__xavenEducationGeoCache[cacheKey];
  if(!geo){
   const query='[out:json][timeout:30];(node(around:'+radius+','+lat+','+lng+')[amenity~"^(school|university)$"];way(around:'+radius+','+lat+','+lng+')[amenity~"^(school|university)$"];relation(around:'+radius+','+lat+','+lng+')[amenity~"^(school|university)$"];);out center tags;';
-  const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
-  let data=null;
+  const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.nchc.org.tw/api/interpreter"];
+  let data=null,lastError="Unknown data service error";
   for(const endpoint of endpoints){
-   try{
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
-    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});
-    clearTimeout(timeout);
-    if(!response.ok)throw new Error("OpenStreetMap data service HTTP "+response.status);
-    data=await response.json();if(!Array.isArray(data.elements))throw new Error("Invalid OpenStreetMap response");
-    break;
-   }catch(error){console.warn("Education data endpoint unavailable:",endpoint,error);}
+   for(const method of ["POST","GET"]){
+    let timeout=null;
+    try{
+     const controller=new AbortController();timeout=setTimeout(()=>controller.abort(),18000);
+     const url=method==="GET"?endpoint+"?data="+encodeURIComponent(query):endpoint;
+     const options=method==="GET"?{method:"GET",signal:controller.signal,cache:"no-store"}:{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal,cache:"no-store"};
+     const response=await fetch(url,options);
+     if(!response.ok)throw new Error("HTTP "+response.status);
+     const parsed=await response.json();if(!Array.isArray(parsed.elements))throw new Error("Invalid OpenStreetMap response");
+     data=parsed;break;
+    }catch(error){lastError=endpoint+" ("+method+"): "+(error.message||"request failed");console.warn("Education data endpoint unavailable:",lastError);}
+    finally{if(timeout)clearTimeout(timeout);}
+   }
+   if(data)break;
   }
-  if(!data){box.innerHTML="<p>School and university data is temporarily unavailable. Please try again later.</p><p class='transit-access-note'>The map itself is unaffected. Education data is retrieved separately from OpenStreetMap.</p>";return;}
+  if(!data){box.innerHTML="<p>School and university data is temporarily unavailable. Please try again later.</p><p class='transit-access-note'>OpenStreetMap request failed after trying several data endpoints and GET/POST methods. Details: "+safe(lastError)+". The map itself is unaffected.</p>";return;}
   const features=data.elements.map(item=>{
    const tags=item.tags||{},point=item.type==="node"?[item.lon,item.lat]:item.center?[item.center.lon,item.center.lat]:null;
    if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1]))return null;
