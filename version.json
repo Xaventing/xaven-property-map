@@ -1,5 +1,5 @@
 {
-  "version": "20261205-01",
+  "version": "20261205-02",
   "updated": "2026-12-05",
-  "note": "Project-card nearby amenities selector: Public Transport, Education, Healthcare and Shopping with walking-time calculations."
+  "note": "Expanded amenity discovery via broader OpenStreetMap tags and 15-minute car-driving access for Education, Healthcare and Shopping; Public Transport remains walking."
 }
