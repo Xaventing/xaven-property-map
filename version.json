@@ -1,5 +1,5 @@
 {
-  "version": "20261202-02",
-  "updated": "2026-12-02",
-  "note": "Nearby Me position option C: above bottom search and map controls."
+  "version": "20261205-01",
+  "updated": "2026-12-05",
+  "note": "Project-card nearby amenities selector: Public Transport, Education, Healthcare and Shopping with walking-time calculations."
 }
