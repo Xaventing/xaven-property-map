@@ -1,5 +1,5 @@
 {
-  "version": "20261205-02",
-  "updated": "2026-12-05",
-  "note": "Expanded amenity discovery via broader OpenStreetMap tags and 15-minute car-driving access for Education, Healthcare and Shopping; Public Transport remains walking."
+  "version": "20261206-01",
+  "updated": "2026-12-06",
+  "note": "Narrowed amenity discovery to schools and universities, hospitals, malls and marketplaces; POIs remain visible if driving routing is unavailable."
 }
