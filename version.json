@@ -1,5 +1,5 @@
 {
-  "version": "20261206-01",
+  "version": "20261206-02",
   "updated": "2026-12-06",
-  "note": "Narrowed amenity discovery to schools and universities, hospitals, malls and marketplaces; POIs remain visible if driving routing is unavailable."
+  "note": "Restore last known working map app after map display regression; amenity filters temporarily reverted pending diagnosis."
 }
