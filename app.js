@@ -111,11 +111,17 @@ function openProjectPanel(p,safe,map){
  const facts=[["Developer",p.developer],["Property type",p.type],["Built-up",p.size],["Bedrooms",p.bedrooms],["Completion",p.completion]].filter(x=>x[1]);
  const factHtml=facts.length?"<div class='project-facts'>"+facts.map(x=>"<div><small>"+safe(x[0])+"</small><b>"+safe(x[1])+"</b></div>").join("")+"</div>":"";
  const tags=Array.isArray(p.tags)?p.tags:[];
- content.innerHTML=hero+"<div class='project-info'><div class='project-location'>"+safe(p.location||"Kuala Lumpur")+"</div><h2>"+safe(p.name||"Property")+"</h2><div class='project-price'>"+money+"</div><div class='project-price-caption'>Starting price</div>"+(tags.length?"<div class='project-tags'>"+tags.map(t=>"<span>"+safe(t)+"</span>").join("")+"</div>":"")+factHtml+(p.description?"<section class='project-section'><h3>About this project</h3><p>"+safe(p.description)+"</p></section>":"")+(p.usp?"<section class='project-section'><h3>Project highlights</h3><p>"+safe(p.usp)+"</p></section>":"")+(layouts.length?"<section class='project-section'><h3>Floor Plan Gallery</h3><p class='layout-swipe-hint'>Swipe left or right to explore layouts</p><div class='layout-gallery'>"+layouts.map((l,i)=>"<a href='"+safe(l.image)+"' class='layout-zoom-trigger' data-layout-image='"+safe(l.image)+"' data-layout-label='LAYOUT "+String(i+1).padStart(2,"0")+"' aria-label='Enlarge floor plan "+(i+1)+"'><img src='"+safe(l.image)+"' alt='Floor plan "+(i+1)+"' loading='lazy'><span>LAYOUT "+String(i+1).padStart(2,"0")+" · TAP TO ZOOM</span></a>").join("")+"</div></section>":"")+(p.brochure?"<a class='project-brochure' href='"+safe(p.brochure)+"' target='_blank' rel='noopener'>View project brochure <span>↗</span></a>":"")+"<section class='project-section project-transit-access'><h3>Public Transport · 15-Min Walk</h3><div class='transit-access-results'><p>Checking nearby stations and walking routes…</p></div></section><a class='project-contact-cta' href='https://wa.me/60182057030?text="+encodeURIComponent("Hi Xaven, I'm interested in "+(p.name||"this project")+". Can you share me more details?").replace(/'/g,"%27")+"' target='_blank' rel='noopener'>Request Project Details <span>↗</span></a></div>";
+ content.innerHTML=hero+"<div class='project-info'><div class='project-location'>"+safe(p.location||"Kuala Lumpur")+"</div><h2>"+safe(p.name||"Property")+"</h2><div class='project-price'>"+money+"</div><div class='project-price-caption'>Starting price</div>"+(tags.length?"<div class='project-tags'>"+tags.map(t=>"<span>"+safe(t)+"</span>").join("")+"</div>":"")+factHtml+(p.description?"<section class='project-section'><h3>About this project</h3><p>"+safe(p.description)+"</p></section>":"")+(p.usp?"<section class='project-section'><h3>Project highlights</h3><p>"+safe(p.usp)+"</p></section>":"")+(layouts.length?"<section class='project-section'><h3>Floor Plan Gallery</h3><p class='layout-swipe-hint'>Swipe left or right to explore layouts</p><div class='layout-gallery'>"+layouts.map((l,i)=>"<a href='"+safe(l.image)+"' class='layout-zoom-trigger' data-layout-image='"+safe(l.image)+"' data-layout-label='LAYOUT "+String(i+1).padStart(2,"0")+"' aria-label='Enlarge floor plan "+(i+1)+"'><img src='"+safe(l.image)+"' alt='Floor plan "+(i+1)+"' loading='lazy'><span>LAYOUT "+String(i+1).padStart(2,"0")+" · TAP TO ZOOM</span></a>").join("")+"</div></section>":"")+(p.brochure?"<a class='project-brochure' href='"+safe(p.brochure)+"' target='_blank' rel='noopener'>View project brochure <span>↗</span></a>":"")+"<section class='project-section project-transit-access'><h3>Nearby Amenities · 15-Min Walk</h3><div class='amenity-tabs' role='tablist' aria-label='Nearby amenities'><button type='button' class='amenity-tab is-active' data-amenity='transit' role='tab' aria-selected='true'>Public Transport</button><button type='button' class='amenity-tab' data-amenity='education' role='tab' aria-selected='false'>Education</button><button type='button' class='amenity-tab' data-amenity='healthcare' role='tab' aria-selected='false'>Healthcare</button><button type='button' class='amenity-tab' data-amenity='shopping' role='tab' aria-selected='false'>Shopping</button></div><div class='transit-access-results' aria-live='polite'><p>Checking nearby stations and walking routes…</p></div></section><a class='project-contact-cta' href='https://wa.me/60182057030?text="+encodeURIComponent("Hi Xaven, I'm interested in "+(p.name||"this project")+". Can you share me more details?").replace(/'/g,"%27")+"' target='_blank' rel='noopener'>Request Project Details <span>↗</span></a></div>";
  const scroller=panel.querySelector(".project-panel-content");
  scroller.addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
  scroller.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
  scroller.addEventListener("touchmove",e=>e.stopPropagation(),{passive:true});
+ const amenityTabs=panel.querySelectorAll(".amenity-tab");
+ amenityTabs.forEach(tab=>tab.addEventListener("click",()=>{
+  amenityTabs.forEach(item=>{const active=item===tab;item.classList.toggle("is-active",active);item.setAttribute("aria-selected",String(active));});
+  if(tab.dataset.amenity==="transit")renderProjectTransitAccess(p,safe,panel);
+  else renderProjectAmenityAccess(p,safe,panel,tab.dataset.amenity);
+ }));
  renderProjectTransitAccess(p,safe,panel);
  panel.classList.add("is-open");panel.setAttribute("aria-hidden","false");document.body.classList.add("project-panel-open");
  if(map)map.scrollZoom.disable();
@@ -223,6 +229,60 @@ async function renderProjectTransitAccess(project,safe,panel){
  }
  if(!results.length){box.innerHTML="<p>No rail station found within the 2 km station search radius.</p>";return;}
  box.innerHTML="<ul class='transit-access-list'>"+results.map(s=>"<li><span class='transit-access-dot' style='background:"+safe(s.color)+"'></span><span class='transit-access-name'><b>"+(s.future?(s.provisional?"PROVISIONAL · ":"FUTURE MRT3 "):"")+safe(s.name)+"</b><small>"+safe(s.line)+" · "+s.distance.toFixed(2)+" km walk"+(s.estimated?" · estimated":s.future?" · route-engine distance":"")+(s.future?" · coordinate supplied by user":"")+"</small></span><strong>"+s.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>"+(method==="route"?"Walking time from OpenStreetMap pedestrian routing where available. Nearby MRT3 points without a returned pedestrian route are shown as estimates using 1.3× straight-line distance and 4.5 km/h walking speed. MRT3 is a future line; station coordinates are user-supplied and do not confirm station entrance access.":"Estimated walking time based on straight-line distance with a 1.3× road-winding factor and 4.5 km/h walking speed. This is an estimate, not a verified pedestrian route. MRT3 is a future line and station coordinates are user-supplied.")+"</p>";
+}
+async function renderProjectAmenityAccess(project,safe,panel,category){
+ const box=panel.querySelector(".transit-access-results");if(!box)return;
+ const lat=Number(project.latitude),lng=Number(project.longitude);
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.innerHTML="<p>Project coordinates are missing. Add latitude and longitude in Admin to calculate walking times.</p>";return;}
+ const definitions={
+  education:{label:"Education",filters:['["amenity"~"^(school|university|college|kindergarten)$"]']},
+  healthcare:{label:"Healthcare",filters:['["amenity"~"^(hospital|clinic|doctors|dentist)$"]','["healthcare"]']},
+  shopping:{label:"Shopping",filters:['["shop"="mall"]','["amenity"="marketplace"]']}
+ };
+ const def=definitions[category];if(!def){box.innerHTML="<p>Choose a nearby amenity category.</p>";return;}
+ const cacheKey="__xavenAmenity_"+category;
+ if(panel[cacheKey]){box.innerHTML=panel[cacheKey];return;}
+ box.innerHTML="<p>Finding nearby "+def.label.toLowerCase()+" places…</p>";
+ const radius=2500;
+ const blocks=def.filters.map(filter=>"node(around:"+radius+","+lat+","+lng+")"+filter+";way(around:"+radius+","+lat+","+lng+")"+filter+";relation(around:"+radius+","+lat+","+lng+")"+filter+";").join("");
+ const query="[out:json][timeout:25];("+blocks+");out center tags;";
+ let elements=[];
+ try{
+  const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query)});
+  if(!response.ok)throw new Error("Nearby place data HTTP "+response.status);
+  const data=await response.json();elements=Array.isArray(data.elements)?data.elements:[];
+ }catch(error){
+  console.warn("Nearby amenity lookup unavailable:",error);
+  box.innerHTML="<p>Nearby place data is temporarily unavailable. Please try again in a moment.</p>";return;
+ }
+ const seen=new Set(),origin={lat,lng};
+ let candidates=elements.map(el=>{
+  const tags=el.tags||{},point=el.type==="node"?{lat:el.lat,lng:el.lon}:el.center?{lat:el.center.lat,lng:el.center.lon}:null;
+  if(!point||!Number.isFinite(point.lat)||!Number.isFinite(point.lng))return null;
+  const name=tags.name||tags["name:en"]||tags["name:zh"]||tags.brand||tags.operator||"Unnamed place";
+  const key=String(name).toLowerCase()+"|"+point.lat.toFixed(5)+"|"+point.lng.toFixed(5);
+  if(seen.has(key))return null;seen.add(key);
+  return {name,lat:point.lat,lng:point.lng,straightKm:haversineKm(origin,point),kind:tags.amenity||tags.healthcare||tags.shop||"place"};
+ }).filter(x=>x&&x.straightKm<=radius/1000).sort((a,b)=>a.straightKm-b.straightKm).slice(0,35);
+ if(!candidates.length){box.innerHTML="<p>No mapped "+def.label.toLowerCase()+" places found within 2.5 km.</p><p class='transit-access-note'>Place listings depend on OpenStreetMap community data and may not include every nearby facility.</p>";panel[cacheKey]=box.innerHTML;return;}
+ box.innerHTML="<p>Calculating pedestrian routes…</p>";
+ let results=[],method="estimate";
+ try{
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+  const response=await fetch("https://valhalla1.openstreetmap.de/sources_to_targets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sources:[{lat:lat,lng:lng}],targets:candidates.map(s=>({lat:s.lat,lon:s.lng})),costing:"pedestrian",units:"kilometers"}),signal:controller.signal});
+  clearTimeout(timeout);
+  if(!response.ok)throw new Error("Pedestrian routing HTTP "+response.status);
+  const data=await response.json();
+  if(data.error||!Array.isArray(data.sources_to_targets?.[0]))throw new Error(data.error||"No pedestrian route matrix");
+  results=candidates.map((place,i)=>{const route=data.sources_to_targets[0][i];return !route||route.time==null||route.distance==null?null:{...place,minutes:Math.max(1,Math.round(route.time/60)),distance:route.distance};}).filter(x=>x&&x.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
+  method="route";
+ }catch(error){
+  console.warn("Pedestrian routing unavailable for nearby amenities:",error);
+  results=candidates.map(place=>{const distance=place.straightKm*1.3;return {...place,distance:distance,minutes:Math.max(1,Math.round(distance/4.5*60))};}).filter(x=>x.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
+ }
+ if(!results.length){box.innerHTML="<p>No "+def.label.toLowerCase()+" places found within a 15-minute walk.</p><p class='transit-access-note'>Search radius: 2.5 km. Listings depend on OpenStreetMap coverage.</p>";panel[cacheKey]=box.innerHTML;return;}
+ box.innerHTML="<ul class='transit-access-list'>"+results.map(place=>"<li><span class='amenity-access-symbol'>•</span><span class='transit-access-name'><b>"+safe(place.name)+"</b><small>"+safe(place.kind)+" · "+place.distance.toFixed(2)+" km walk</small></span><strong>"+place.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>"+(method==="route"?"Walking times use OpenStreetMap pedestrian routing.":"Estimated walking time uses 1.3× straight-line distance and 4.5 km/h walking speed; it is not a verified pedestrian route.")+" Place listings are sourced from OpenStreetMap and may be incomplete. Search radius: 2.5 km.</p>";
+ panel[cacheKey]=box.innerHTML;
 }
 async function loadTransitNetwork(map){
  window.__xavenStationPoints=[];
