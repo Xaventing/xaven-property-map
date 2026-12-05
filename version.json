@@ -1,5 +1,5 @@
 {
-  "version": "20261206-03",
+  "version": "20261206-04",
   "updated": "2026-12-06",
-  "note": "Narrowed project-card amenity tags only; map initialization and rendering code unchanged."
+  "note": "Add isolated Education loader using OpenStreetMap GeoJSON normalization and batched driving routes; map core and Public Transport unchanged."
 }
