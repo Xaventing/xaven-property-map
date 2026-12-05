@@ -1,5 +1,5 @@
 {
-  "version": "20261206-04",
+  "version": "20261206-05",
   "updated": "2026-12-06",
-  "note": "Add isolated Education loader using OpenStreetMap GeoJSON normalization and batched driving routes; map core and Public Transport unchanged."
+  "note": "Education data loading hardened with multiple Overpass endpoints and GET/POST fallback; map core and Public Transport unchanged."
 }
