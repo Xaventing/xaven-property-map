@@ -1,5 +1,5 @@
 {
-  "version": "20261206-02",
+  "version": "20261206-03",
   "updated": "2026-12-06",
-  "note": "Restore last known working map app after map display regression; amenity filters temporarily reverted pending diagnosis."
+  "note": "Narrowed project-card amenity tags only; map initialization and rendering code unchanged."
 }
