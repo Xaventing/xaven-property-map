@@ -233,19 +233,19 @@ async function renderProjectTransitAccess(project,safe,panel){
 async function renderProjectAmenityAccess(project,safe,panel,category){
  const box=panel.querySelector(".transit-access-results");if(!box)return;
  const lat=Number(project.latitude),lng=Number(project.longitude);
- if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.innerHTML="<p>Project coordinates are missing. Add latitude and longitude in Admin to calculate walking times.</p>";return;}
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.innerHTML="<p>Project coordinates are missing. Add latitude and longitude in Admin to calculate driving times.</p>";return;}
  const definitions={
-  education:{label:"Education",filters:['["amenity"~"^(school|university|college|kindergarten)$"]']},
-  healthcare:{label:"Healthcare",filters:['["amenity"~"^(hospital|clinic|doctors|dentist)$"]','["healthcare"]']},
-  shopping:{label:"Shopping",filters:['["shop"="mall"]','["amenity"="marketplace"]']}
+  education:{label:"Education",filters:['["amenity"~"^(school|university|college|kindergarten|music_school|language_school)$"]','["building"~"^(school|university|college|kindergarten)$"]','["landuse"="education"]']},
+  healthcare:{label:"Healthcare",filters:['["amenity"~"^(hospital|clinic|doctors|dentist|health_centre|pharmacy)$"]','["healthcare"]','["building"~"^(hospital|clinic)$"]']},
+  shopping:{label:"Shopping",filters:['["shop"="mall"]','["building"~"^(mall|retail)$"]','["landuse"="retail"]','["amenity"="marketplace"]']}
  };
  const def=definitions[category];if(!def){box.innerHTML="<p>Choose a nearby amenity category.</p>";return;}
- const cacheKey="__xavenAmenity_"+category;
+ const cacheKey="__xavenAmenityDrive_"+category;
  if(panel[cacheKey]){box.innerHTML=panel[cacheKey];return;}
- box.innerHTML="<p>Finding nearby "+def.label.toLowerCase()+" places…</p>";
- const radius=2500;
+ box.innerHTML="<p>Searching nearby "+def.label.toLowerCase()+" places and calculating driving routes…</p>";
+ const radius=12000;
  const blocks=def.filters.map(filter=>"node(around:"+radius+","+lat+","+lng+")"+filter+";way(around:"+radius+","+lat+","+lng+")"+filter+";relation(around:"+radius+","+lat+","+lng+")"+filter+";").join("");
- const query="[out:json][timeout:25];("+blocks+");out center tags;";
+ const query="[out:json][timeout:30];("+blocks+");out center tags;";
  let elements=[];
  try{
   const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query)});
@@ -255,33 +255,33 @@ async function renderProjectAmenityAccess(project,safe,panel,category){
   console.warn("Nearby amenity lookup unavailable:",error);
   box.innerHTML="<p>Nearby place data is temporarily unavailable. Please try again in a moment.</p>";return;
  }
- const seen=new Set(),origin={lat,lng};
+ const seen=new Set(),origin={lat:lat,lng:lng};
  let candidates=elements.map(el=>{
   const tags=el.tags||{},point=el.type==="node"?{lat:el.lat,lng:el.lon}:el.center?{lat:el.center.lat,lng:el.center.lon}:null;
   if(!point||!Number.isFinite(point.lat)||!Number.isFinite(point.lng))return null;
-  const name=tags.name||tags["name:en"]||tags["name:zh"]||tags.brand||tags.operator||"Unnamed place";
+  const name=tags.name||tags["name:en"]||tags["name:zh"]||tags.brand||tags.operator;
+  if(!name)return null;
   const key=String(name).toLowerCase()+"|"+point.lat.toFixed(5)+"|"+point.lng.toFixed(5);
   if(seen.has(key))return null;seen.add(key);
-  return {name,lat:point.lat,lng:point.lng,straightKm:haversineKm(origin,point),kind:tags.amenity||tags.healthcare||tags.shop||"place"};
- }).filter(x=>x&&x.straightKm<=radius/1000).sort((a,b)=>a.straightKm-b.straightKm).slice(0,35);
- if(!candidates.length){box.innerHTML="<p>No mapped "+def.label.toLowerCase()+" places found within 2.5 km.</p><p class='transit-access-note'>Place listings depend on OpenStreetMap community data and may not include every nearby facility.</p>";panel[cacheKey]=box.innerHTML;return;}
- box.innerHTML="<p>Calculating pedestrian routes…</p>";
- let results=[],method="estimate";
+  return {name:name,lat:point.lat,lng:point.lng,straightKm:haversineKm(origin,point),kind:tags.amenity||tags.healthcare||tags.building||tags.landuse||tags.shop||"place"};
+ }).filter(x=>x&&x.straightKm<=12).sort((a,b)=>a.straightKm-b.straightKm).slice(0,60);
+ if(!candidates.length){box.innerHTML="<p>No mapped "+def.label.toLowerCase()+" places found in the nearby search area.</p><p class='transit-access-note'>Search radius: 12 km. Place records depend on OpenStreetMap coverage; some facilities may not yet be mapped.</p>";panel[cacheKey]=box.innerHTML;return;}
+ box.innerHTML="<p>Calculating 15-minute driving access for "+candidates.length+" nearby places…</p>";
+ let results=[];
  try{
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
-  const response=await fetch("https://valhalla1.openstreetmap.de/sources_to_targets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sources:[{lat:lat,lng:lng}],targets:candidates.map(s=>({lat:s.lat,lon:s.lng})),costing:"pedestrian",units:"kilometers"}),signal:controller.signal});
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  const response=await fetch("https://valhalla1.openstreetmap.de/sources_to_targets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sources:[{lat:lat,lon:lng}],targets:candidates.map(s=>({lat:s.lat,lon:s.lng})),costing:"auto",units:"kilometers"}),signal:controller.signal});
   clearTimeout(timeout);
-  if(!response.ok)throw new Error("Pedestrian routing HTTP "+response.status);
+  if(!response.ok)throw new Error("Driving route service HTTP "+response.status);
   const data=await response.json();
-  if(data.error||!Array.isArray(data.sources_to_targets?.[0]))throw new Error(data.error||"No pedestrian route matrix");
+  if(data.error||!Array.isArray(data.sources_to_targets?.[0]))throw new Error(data.error||"No driving route matrix");
   results=candidates.map((place,i)=>{const route=data.sources_to_targets[0][i];return !route||route.time==null||route.distance==null?null:{...place,minutes:Math.max(1,Math.round(route.time/60)),distance:route.distance};}).filter(x=>x&&x.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
-  method="route";
  }catch(error){
-  console.warn("Pedestrian routing unavailable for nearby amenities:",error);
-  results=candidates.map(place=>{const distance=place.straightKm*1.3;return {...place,distance:distance,minutes:Math.max(1,Math.round(distance/4.5*60))};}).filter(x=>x.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
+  console.warn("Driving routing unavailable for nearby amenities:",error);
+  box.innerHTML="<p>Nearby places were found, but the driving-time service is temporarily unavailable. Please try again later.</p><p class='transit-access-note'>Driving times are not replaced with straight-line estimates, so the results won't show misleading travel times.</p>";return;
  }
- if(!results.length){box.innerHTML="<p>No "+def.label.toLowerCase()+" places found within a 15-minute walk.</p><p class='transit-access-note'>Search radius: 2.5 km. Listings depend on OpenStreetMap coverage.</p>";panel[cacheKey]=box.innerHTML;return;}
- box.innerHTML="<ul class='transit-access-list'>"+results.map(place=>"<li><span class='amenity-access-symbol'>•</span><span class='transit-access-name'><b>"+safe(place.name)+"</b><small>"+safe(place.kind)+" · "+place.distance.toFixed(2)+" km walk</small></span><strong>"+place.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>"+(method==="route"?"Walking times use OpenStreetMap pedestrian routing.":"Estimated walking time uses 1.3× straight-line distance and 4.5 km/h walking speed; it is not a verified pedestrian route.")+" Place listings are sourced from OpenStreetMap and may be incomplete. Search radius: 2.5 km.</p>";
+ if(!results.length){box.innerHTML="<p>No "+def.label.toLowerCase()+" places found within a 15-minute drive.</p><p class='transit-access-note'>Search area: 12 km. Driving time is route-based; traffic conditions and live congestion are not included.</p>";panel[cacheKey]=box.innerHTML;return;}
+ box.innerHTML="<ul class='transit-access-list'>"+results.map(place=>"<li><span class='amenity-access-symbol'>•</span><span class='transit-access-name'><b>"+safe(place.name)+"</b><small>"+safe(place.kind)+" · "+place.distance.toFixed(1)+" km drive</small></span><strong>"+place.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>Driving time and distance are calculated using Valhalla's car-routing model. These are route estimates, not live traffic predictions. Nearby place records are sourced from OpenStreetMap and may be incomplete. Search radius: 12 km.</p>";
  panel[cacheKey]=box.innerHTML;
 }
 async function loadTransitNetwork(map){
