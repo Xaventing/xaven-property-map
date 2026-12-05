@@ -230,19 +230,20 @@ async function renderProjectTransitAccess(project,safe,panel){
  if(!results.length){box.innerHTML="<p>No rail station found within the 2 km station search radius.</p>";return;}
  box.innerHTML="<ul class='transit-access-list'>"+results.map(s=>"<li><span class='transit-access-dot' style='background:"+safe(s.color)+"'></span><span class='transit-access-name'><b>"+(s.future?(s.provisional?"PROVISIONAL · ":"FUTURE MRT3 "):"")+safe(s.name)+"</b><small>"+safe(s.line)+" · "+s.distance.toFixed(2)+" km walk"+(s.estimated?" · estimated":s.future?" · route-engine distance":"")+(s.future?" · coordinate supplied by user":"")+"</small></span><strong>"+s.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>"+(method==="route"?"Walking time from OpenStreetMap pedestrian routing where available. Nearby MRT3 points without a returned pedestrian route are shown as estimates using 1.3× straight-line distance and 4.5 km/h walking speed. MRT3 is a future line; station coordinates are user-supplied and do not confirm station entrance access.":"Estimated walking time based on straight-line distance with a 1.3× road-winding factor and 4.5 km/h walking speed. This is an estimate, not a verified pedestrian route. MRT3 is a future line and station coordinates are user-supplied.")+"</p>";
 }
-async function renderProjectAmenityAccess(project,safe,panel,category){
+async async function renderProjectAmenityAccess(project,safe,panel,category){
  const box=panel.querySelector(".transit-access-results");if(!box)return;
  const lat=Number(project.latitude),lng=Number(project.longitude);
  if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.innerHTML="<p>Project coordinates are missing. Add latitude and longitude in Admin to calculate driving times.</p>";return;}
+ // Keep the categories intentionally narrow, following the selected OSM tag families.
  const definitions={
-  education:{label:"Education",filters:['["amenity"~"^(school|university|college|kindergarten|music_school|language_school)$"]','["building"~"^(school|university|college|kindergarten)$"]','["landuse"="education"]']},
-  healthcare:{label:"Healthcare",filters:['["amenity"~"^(hospital|clinic|doctors|dentist|health_centre|pharmacy)$"]','["healthcare"]','["building"~"^(hospital|clinic)$"]']},
-  shopping:{label:"Shopping",filters:['["shop"="mall"]','["building"~"^(mall|retail)$"]','["landuse"="retail"]','["amenity"="marketplace"]']}
+  education:{label:"Education",filters:['["amenity"~"^(school|university)$"]','["building"~"^(school|university)$"]']},
+  healthcare:{label:"Healthcare",filters:['["amenity"="hospital"]','["healthcare"="hospital"]']},
+  shopping:{label:"Shopping",filters:['["shop"="mall"]','["amenity"="marketplace"]','["building"="mall"]']}
  };
  const def=definitions[category];if(!def){box.innerHTML="<p>Choose a nearby amenity category.</p>";return;}
  const cacheKey="__xavenAmenityDrive_"+category;
  if(panel[cacheKey]){box.innerHTML=panel[cacheKey];return;}
- box.innerHTML="<p>Searching nearby "+def.label.toLowerCase()+" places and calculating driving routes…</p>";
+ box.innerHTML="<p>Searching mapped "+def.label.toLowerCase()+" places…</p>";
  const radius=12000;
  const blocks=def.filters.map(filter=>"node(around:"+radius+","+lat+","+lng+")"+filter+";way(around:"+radius+","+lat+","+lng+")"+filter+";relation(around:"+radius+","+lat+","+lng+")"+filter+";").join("");
  const query="[out:json][timeout:30];("+blocks+");out center tags;";
@@ -253,35 +254,41 @@ async function renderProjectAmenityAccess(project,safe,panel,category){
   const data=await response.json();elements=Array.isArray(data.elements)?data.elements:[];
  }catch(error){
   console.warn("Nearby amenity lookup unavailable:",error);
-  box.innerHTML="<p>Nearby place data is temporarily unavailable. Please try again in a moment.</p>";return;
+  box.innerHTML="<p>OpenStreetMap place data is temporarily unavailable. Please try again shortly.</p><p class='transit-access-note'>The map queries OpenStreetMap data directly. This is a data-service error, not proof that no facilities exist.</p>";return;
  }
  const seen=new Set(),origin={lat:lat,lng:lng};
  let candidates=elements.map(el=>{
   const tags=el.tags||{},point=el.type==="node"?{lat:el.lat,lng:el.lon}:el.center?{lat:el.center.lat,lng:el.center.lon}:null;
   if(!point||!Number.isFinite(point.lat)||!Number.isFinite(point.lng))return null;
-  const name=tags.name||tags["name:en"]||tags["name:zh"]||tags.brand||tags.operator;
-  if(!name)return null;
+  const kind=tags.amenity||tags.healthcare||tags.building||tags.shop||"place";
+  const name=tags.name||tags["name:en"]||tags["name:zh"]||tags.brand||tags.operator||("Unnamed "+def.label.toLowerCase()+" place");
   const key=String(name).toLowerCase()+"|"+point.lat.toFixed(5)+"|"+point.lng.toFixed(5);
   if(seen.has(key))return null;seen.add(key);
-  return {name:name,lat:point.lat,lng:point.lng,straightKm:haversineKm(origin,point),kind:tags.amenity||tags.healthcare||tags.building||tags.landuse||tags.shop||"place"};
+  return {name:name,lat:point.lat,lng:point.lng,straightKm:haversineKm(origin,point),kind:kind};
  }).filter(x=>x&&x.straightKm<=12).sort((a,b)=>a.straightKm-b.straightKm).slice(0,60);
- if(!candidates.length){box.innerHTML="<p>No mapped "+def.label.toLowerCase()+" places found in the nearby search area.</p><p class='transit-access-note'>Search radius: 12 km. Place records depend on OpenStreetMap coverage; some facilities may not yet be mapped.</p>";panel[cacheKey]=box.innerHTML;return;}
- box.innerHTML="<p>Calculating 15-minute driving access for "+candidates.length+" nearby places…</p>";
- let results=[];
+ if(!candidates.length){box.innerHTML="<p>No matching "+def.label.toLowerCase()+" places are currently mapped in the 12 km search area.</p><p class='transit-access-note'>Filters: "+(category==="education"?"school and university":category==="healthcare"?"hospital only":"mall and marketplace")+". OpenStreetMap coverage may be incomplete.</p>";panel[cacheKey]=box.innerHTML;return;}
+ box.innerHTML="<p>Found "+candidates.length+" mapped places. Calculating driving times…</p>";
+ let routed=false,results=[];
  try{
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
-  const response=await fetch("https://valhalla1.openstreetmap.de/sources_to_targets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sources:[{lat:lat,lon:lng}],targets:candidates.map(s=>({lat:s.lat,lon:s.lng})),costing:"auto",units:"kilometers"}),signal:controller.signal});
-  clearTimeout(timeout);
+  let response;
+  try{
+   response=await fetch("https://valhalla1.openstreetmap.de/sources_to_targets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sources:[{lat:lat,lon:lng}],targets:candidates.map(s=>({lat:s.lat,lon:s.lng})),costing:"auto",units:"kilometers"}),signal:controller.signal});
+  }finally{clearTimeout(timeout);}
   if(!response.ok)throw new Error("Driving route service HTTP "+response.status);
   const data=await response.json();
   if(data.error||!Array.isArray(data.sources_to_targets?.[0]))throw new Error(data.error||"No driving route matrix");
-  results=candidates.map((place,i)=>{const route=data.sources_to_targets[0][i];return !route||route.time==null||route.distance==null?null:{...place,minutes:Math.max(1,Math.round(route.time/60)),distance:route.distance};}).filter(x=>x&&x.minutes<=15).sort((a,b)=>a.minutes-b.minutes);
+  routed=true;
+  results=candidates.map((place,i)=>{const route=data.sources_to_targets[0][i];return !route||route.time==null||route.distance==null?{...place,minutes:null,distance:null}: {...place,minutes:Math.max(1,Math.round(route.time/60)),distance:route.distance};})
+   .filter(x=>x.minutes===null||x.minutes<=15).sort((a,b)=>(a.minutes??999)-(b.minutes??999));
  }catch(error){
   console.warn("Driving routing unavailable for nearby amenities:",error);
-  box.innerHTML="<p>Nearby places were found, but the driving-time service is temporarily unavailable. Please try again later.</p><p class='transit-access-note'>Driving times are not replaced with straight-line estimates, so the results won't show misleading travel times.</p>";return;
+  // Do not hide real POIs just because the separate routing service is down.
+  results=candidates.map(place=>({...place,minutes:null,distance:null}));
  }
- if(!results.length){box.innerHTML="<p>No "+def.label.toLowerCase()+" places found within a 15-minute drive.</p><p class='transit-access-note'>Search area: 12 km. Driving time is route-based; traffic conditions and live congestion are not included.</p>";panel[cacheKey]=box.innerHTML;return;}
- box.innerHTML="<ul class='transit-access-list'>"+results.map(place=>"<li><span class='amenity-access-symbol'>•</span><span class='transit-access-name'><b>"+safe(place.name)+"</b><small>"+safe(place.kind)+" · "+place.distance.toFixed(1)+" km drive</small></span><strong>"+place.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>Driving time and distance are calculated using Valhalla's car-routing model. These are route estimates, not live traffic predictions. Nearby place records are sourced from OpenStreetMap and may be incomplete. Search radius: 12 km.</p>";
+ const list=results.length?"<ul class='transit-access-list'>"+results.map(place=>"<li><span class='amenity-access-symbol'>•</span><span class='transit-access-name'><b>"+safe(place.name)+"</b><small>"+safe(place.kind)+(place.distance!==null?" · "+place.distance.toFixed(1)+" km drive":" · OSM mapped place")+"</small></span><strong>"+(place.minutes!==null?place.minutes+" min":"—")+"</strong></li>").join("")+"</ul>":"<p>No matching places are within a 15-minute drive based on the available route results.</p>";
+ const note=routed?"Driving times use Valhalla's car-routing model, not live traffic. Only places within 15 minutes are listed.":"Places were found, but the driving-time service is temporarily unavailable. Places are shown without estimated times rather than being hidden.";
+ box.innerHTML=list+"<p class='transit-access-note'>"+note+" Search radius: 12 km. Data source: OpenStreetMap.</p>";
  panel[cacheKey]=box.innerHTML;
 }
 async function loadTransitNetwork(map){
