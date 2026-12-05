@@ -120,6 +120,7 @@ function openProjectPanel(p,safe,map){
  amenityTabs.forEach(tab=>tab.addEventListener("click",()=>{
   amenityTabs.forEach(item=>{const active=item===tab;item.classList.toggle("is-active",active);item.setAttribute("aria-selected",String(active));});
   if(tab.dataset.amenity==="transit")renderProjectTransitAccess(p,safe,panel);
+  else if(tab.dataset.amenity==="education")renderProjectEducationAccess(p,safe,panel);
   else renderProjectAmenityAccess(p,safe,panel,tab.dataset.amenity);
  }));
  renderProjectTransitAccess(p,safe,panel);
@@ -229,6 +230,66 @@ async function renderProjectTransitAccess(project,safe,panel){
  }
  if(!results.length){box.innerHTML="<p>No rail station found within the 2 km station search radius.</p>";return;}
  box.innerHTML="<ul class='transit-access-list'>"+results.map(s=>"<li><span class='transit-access-dot' style='background:"+safe(s.color)+"'></span><span class='transit-access-name'><b>"+(s.future?(s.provisional?"PROVISIONAL · ":"FUTURE MRT3 "):"")+safe(s.name)+"</b><small>"+safe(s.line)+" · "+s.distance.toFixed(2)+" km walk"+(s.estimated?" · estimated":s.future?" · route-engine distance":"")+(s.future?" · coordinate supplied by user":"")+"</small></span><strong>"+s.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>"+(method==="route"?"Walking time from OpenStreetMap pedestrian routing where available. Nearby MRT3 points without a returned pedestrian route are shown as estimates using 1.3× straight-line distance and 4.5 km/h walking speed. MRT3 is a future line; station coordinates are user-supplied and do not confirm station entrance access.":"Estimated walking time based on straight-line distance with a 1.3× road-winding factor and 4.5 km/h walking speed. This is an estimate, not a verified pedestrian route. MRT3 is a future line and station coordinates are user-supplied.")+"</p>";
+}
+async function renderProjectEducationAccess(project,safe,panel){
+ const box=panel.querySelector(".transit-access-results");if(!box)return;
+ const lat=Number(project.latitude),lng=Number(project.longitude);
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.innerHTML="<p>Project coordinates are missing. Add latitude and longitude in Admin to calculate driving times.</p>";return;}
+ const radius=12000,cacheKey=lat.toFixed(4)+"|"+lng.toFixed(4);
+ window.__xavenEducationGeoCache=window.__xavenEducationGeoCache||{};
+ box.innerHTML="<p>Loading nearby schools and universities…</p>";
+ let geo=window.__xavenEducationGeoCache[cacheKey];
+ if(!geo){
+  const query='[out:json][timeout:30];(node(around:'+radius+','+lat+','+lng+')[amenity~"^(school|university)$"];way(around:'+radius+','+lat+','+lng+')[amenity~"^(school|university)$"];relation(around:'+radius+','+lat+','+lng+')[amenity~"^(school|university)$"];);out center tags;';
+  const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+  let data=null;
+  for(const endpoint of endpoints){
+   try{
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
+    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});
+    clearTimeout(timeout);
+    if(!response.ok)throw new Error("OpenStreetMap data service HTTP "+response.status);
+    data=await response.json();if(!Array.isArray(data.elements))throw new Error("Invalid OpenStreetMap response");
+    break;
+   }catch(error){console.warn("Education data endpoint unavailable:",endpoint,error);}
+  }
+  if(!data){box.innerHTML="<p>School and university data is temporarily unavailable. Please try again later.</p><p class='transit-access-note'>The map itself is unaffected. Education data is retrieved separately from OpenStreetMap.</p>";return;}
+  const features=data.elements.map(item=>{
+   const tags=item.tags||{},point=item.type==="node"?[item.lon,item.lat]:item.center?[item.center.lon,item.center.lat]:null;
+   if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1]))return null;
+   return {type:"Feature",geometry:{type:"Point",coordinates:point},properties:{name:tags.name||tags["name:en"]||tags["name:zh"]||tags.operator||"",category:tags.amenity||"education"}};
+  }).filter(feature=>feature&&feature.properties.name);
+  geo={type:"FeatureCollection",features};
+  window.__xavenEducationGeoCache[cacheKey]=geo;
+ }
+ const origin={lat:lat,lng:lng},seen=new Set();
+ const candidates=geo.features.map(feature=>{
+  const coords=feature.geometry.coordinates,p=feature.properties||{},placeLat=coords[1],placeLng=coords[0];
+  const key=String(p.name).toLowerCase()+"|"+placeLat.toFixed(5)+"|"+placeLng.toFixed(5);
+  if(seen.has(key))return null;seen.add(key);
+  return {name:p.name,kind:p.category,lat:placeLat,lng:placeLng,straightKm:haversineKm(origin,{lat:placeLat,lng:placeLng})};
+ }).filter(place=>place&&place.straightKm<=12).sort((a,b)=>a.straightKm-b.straightKm);
+ if(!candidates.length){box.innerHTML="<p>No mapped schools or universities found within 12 km.</p><p class='transit-access-note'>Records depend on OpenStreetMap coverage; unmapped facilities will not appear.</p>";return;}
+ box.innerHTML="<p>Found "+candidates.length+" mapped education places. Calculating driving times…</p>";
+ const routed=[];
+ for(let start=0;start<candidates.length;start+=20){
+  const batch=candidates.slice(start,start+20);
+  try{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+   const response=await fetch("https://valhalla1.openstreetmap.de/sources_to_targets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sources:[{lat:lat,lon:lng}],targets:batch.map(place=>({lat:place.lat,lon:place.lng})),costing:"auto",units:"kilometers"}),signal:controller.signal});
+   clearTimeout(timeout);
+   if(!response.ok)throw new Error("Driving route service HTTP "+response.status);
+   const result=await response.json();
+   if(result.error||!Array.isArray(result.sources_to_targets?.[0]))throw new Error(result.error||"No driving route matrix");
+   batch.forEach((place,index)=>{const route=result.sources_to_targets[0][index];if(route&&route.time!=null&&route.distance!=null){const minutes=Math.max(1,Math.round(route.time/60));if(minutes<=15)routed.push({...place,minutes,distance:route.distance});}});
+  }catch(error){console.warn("Education driving route batch unavailable:",error);}
+ }
+ routed.sort((a,b)=>a.minutes-b.minutes);
+ if(routed.length){
+  box.innerHTML="<ul class='transit-access-list'>"+routed.map(place=>"<li><span class='amenity-access-symbol'>•</span><span class='transit-access-name'><b>"+safe(place.name)+"</b><small>"+safe(place.kind)+" · "+place.distance.toFixed(1)+" km drive</small></span><strong>"+place.minutes+" min</strong></li>").join("")+"</ul><p class='transit-access-note'>Schools and universities are sourced from OpenStreetMap. Driving times use Valhalla route estimates, not live traffic. Search radius: 12 km.</p>";
+ }else{
+  box.innerHTML="<p>Found "+candidates.length+" schools and universities, but no verified 15-minute driving routes were returned.</p><ul class='transit-access-list'>"+candidates.slice(0,20).map(place=>"<li><span class='amenity-access-symbol'>•</span><span class='transit-access-name'><b>"+safe(place.name)+"</b><small>"+safe(place.kind)+" · "+place.straightKm.toFixed(1)+" km straight-line</small></span><strong>—</strong></li>").join("")+"</ul><p class='transit-access-note'>Driving times are unavailable; these places are shown for reference only and are not claimed to be within a 15-minute drive.</p>";
+ }
 }
 async function renderProjectAmenityAccess(project,safe,panel,category){
  const box=panel.querySelector(".transit-access-results");if(!box)return;
