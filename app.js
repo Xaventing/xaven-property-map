@@ -235,9 +235,9 @@ async function renderProjectAmenityAccess(project,safe,panel,category){
  const lat=Number(project.latitude),lng=Number(project.longitude);
  if(!Number.isFinite(lat)||!Number.isFinite(lng)){box.innerHTML="<p>Project coordinates are missing. Add latitude and longitude in Admin to calculate driving times.</p>";return;}
  const definitions={
-  education:{label:"Education",filters:['["amenity"~"^(school|university|college|kindergarten|music_school|language_school)$"]','["building"~"^(school|university|college|kindergarten)$"]','["landuse"="education"]']},
-  healthcare:{label:"Healthcare",filters:['["amenity"~"^(hospital|clinic|doctors|dentist|health_centre|pharmacy)$"]','["healthcare"]','["building"~"^(hospital|clinic)$"]']},
-  shopping:{label:"Shopping",filters:['["shop"="mall"]','["building"~"^(mall|retail)$"]','["landuse"="retail"]','["amenity"="marketplace"]']}
+  education:{label:"Education",filters:['["amenity"~"^(school|university)$"]']},
+  healthcare:{label:"Healthcare",filters:['["amenity"="hospital"]','["healthcare"="hospital"]']},
+  shopping:{label:"Shopping",filters:['["shop"="mall"]','["amenity"="marketplace"]']}
  };
  const def=definitions[category];if(!def){box.innerHTML="<p>Choose a nearby amenity category.</p>";return;}
  const cacheKey="__xavenAmenityDrive_"+category;
