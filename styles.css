@@ -251,3 +251,10 @@ body.project-panel-open{overflow:hidden;overscroll-behavior:none}
     bottom:116px!important;
   }
 }
+
+/* Project card nearby amenity category selector */
+.amenity-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 8px}
+.amenity-tab{min-width:0;padding:10px 8px;border:1px solid rgba(215,184,121,.35);border-radius:6px;background:#182027;color:#c5cdd2;font:600 10px Manrope,sans-serif;cursor:pointer;transition:all .2s ease}
+.amenity-tab.is-active{background:#d7b879;border-color:#d7b879;color:#111b20}
+.amenity-tab:focus-visible{outline:2px solid #f1d69f;outline-offset:2px}
+.amenity-access-symbol{width:11px;flex:0 0 11px;text-align:center;color:#d7b879;font-size:20px;line-height:1}
