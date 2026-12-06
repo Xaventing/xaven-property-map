@@ -1,5 +1,5 @@
 {
-  "version": "20261206-05",
+  "version": "20261206-06",
   "updated": "2026-12-06",
-  "note": "Education data loading hardened with multiple Overpass endpoints and GET/POST fallback; map core and Public Transport unchanged."
+  "note": "Add Cloudflare Worker location API and connect Education tab to cached server-side POI lookup; map core and Public Transport unchanged."
 }
