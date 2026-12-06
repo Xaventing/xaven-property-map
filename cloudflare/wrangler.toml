@@ -1,0 +1,7 @@
+name = "xaven-property-api"
+main = "worker.js"
+compatibility_date = "2026-12-06"
+workers_dev = true
+
+# After deploying, add the custom domain api.xavenproperty.com
+# in Cloudflare Dashboard → Workers & Pages → xaven-property-api → Settings → Domains & Routes.
