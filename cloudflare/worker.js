@@ -5,9 +5,9 @@
  */
 const ORIGINS = new Set(["https://xavenproperty.com", "https://www.xavenproperty.com"]);
 const OVERPASS = [
-  "https://overpass-api.de/api/interpreter",
-  "https://overpass.kumi.systems/api/interpreter",
-  "https://overpass.nchc.org.tw/api/interpreter"
+  "https://overpass.private.coffee/api/interpreter",
+  "https://maps.vk.com/osm/tools/overpass/api/",
+  "https://overpass-api.de/api/interpreter"
 ];
 const ROUTER = "https://valhalla1.openstreetmap.de/sources_to_targets";
 const GEOCODER = "https://nominatim.openstreetmap.org/search";
@@ -44,23 +44,25 @@ function queryFor(category, lat, lon) {
   return "[out:json][timeout:35];("+clauses.join(";")+";);out center tags;";
 }
 async function fetchOverpass(query) {
-  let last = "No Overpass endpoint responded";
+  const failures = [];
   for (const endpoint of OVERPASS) {
     for (const method of ["POST","GET"]) {
       try {
         const url = method === "GET" ? endpoint+"?data="+encodeURIComponent(query) : endpoint;
         const init = method === "GET"
-          ? {method:"GET", signal:AbortSignal.timeout(25000)}
-          : {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"}, body:"data="+encodeURIComponent(query), signal:AbortSignal.timeout(25000)};
+          ? {method:"GET", headers:{"Accept":"application/json"}, signal:AbortSignal.timeout(30000)}
+          : {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","Accept":"application/json"}, body:"data="+encodeURIComponent(query), signal:AbortSignal.timeout(30000)};
         const response = await fetch(url, init);
         if (!response.ok) throw new Error("HTTP "+response.status);
         const data = await response.json();
         if (!Array.isArray(data.elements)) throw new Error("Invalid Overpass response");
         return data;
-      } catch (e) { last = endpoint+" "+method+": "+(e.message||"request failed"); }
+      } catch (e) {
+        failures.push(endpoint+" "+method+": "+(e.message||"request failed"));
+      }
     }
   }
-  throw new Error(last);
+  throw new Error(failures.join(" | "));
 }
 function distanceKm(a,b) {
   const rad=x=>x*Math.PI/180, R=6371;
@@ -135,7 +137,7 @@ export default {
   const url=new URL(request.url),origin=request.headers.get("Origin")||"";
   if(request.method==="OPTIONS")return new Response(null,{headers:cors(origin)});
   if(request.method!=="GET")return json({error:"Method not allowed"},405,origin);
-  if(url.pathname==="/health")return json({ok:true,service:"Xaven Property API",version:"1.0"},200,origin);
+  if(url.pathname==="/health")return json({ok:true,service:"Xaven Property API",version:"1.1"},200,origin);
   if(url.pathname==="/geocode")return geocode(url,origin);
   if(url.pathname==="/nearby")return loadNearby(url,origin);
   return json({error:"Not found"},404,origin);
