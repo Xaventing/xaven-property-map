@@ -1,5 +1,5 @@
 {
-  "version": "20261206-06",
-  "updated": "2026-12-06",
-  "note": "Add Cloudflare Worker location API and connect Education tab to cached server-side POI lookup; map core and Public Transport unchanged."
+  "version": "20261208-01",
+  "updated": "2026-12-08",
+  "note": "Update Cloudflare Worker Overpass fallback endpoints for improved nearby POI availability; map core and Public Transport unchanged."
 }
